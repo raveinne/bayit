@@ -1,11 +1,12 @@
 'use strict';
-// TEST09 : les fichiers de l'application sont actualisés en priorité depuis le réseau.
-const CACHE='bayit-prototype-v9-interface-1';
-const FILES=['./','./index.html','./style.css','./app.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./apple-touch-icon.png'];
+// TEST11 : les fichiers de l'application sont actualisés en priorité depuis le réseau.
+const CACHE='bayit-prototype-v11-menu-navigation-1';
+const FILES=['./','./index.html','./style.css','./app.js','./style.css?v=11','./app.js?v=11','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./apple-touch-icon.png'];
 const PATHS=new Set(FILES.map(f=>new URL(f,self.registration.scope).href));
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)));
-  // Pas de skipWaiting automatique : on laisse l'utilisateur choisir quand recharger.
+  // Activation immédiate de cette correction pour éviter une ancienne barre de navigation en cache.
+  self.skipWaiting();
 });
 self.addEventListener('message',event=>{
   if(event.data?.type==='SKIP_WAITING')self.skipWaiting();
