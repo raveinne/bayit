@@ -1,58 +1,6 @@
-<!doctype html>
-<html lang="fr">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#FAF5F0">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Bayit">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; connect-src 'self' https://accounts.google.com/gsi/ https://sheets.googleapis.com; frame-src https://accounts.google.com/gsi/; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <meta name="referrer" content="strict-origin-when-cross-origin">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="icon" href="icon-192.png">
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="style.css">
-  <title>Bayit</title>
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="app.js" defer></script>
-</head>
-<body>
-  <header><img src="icon-192.png" alt="Bayit"></header>
-  <main>
-    <p class="eyebrow">TEST02 · Connexion Google</p>
-    <h1>Retrouver mes recettes</h1>
-    <p class="intro">Connecte Bayit à ton compte Google pour retrouver tes recettes en lecture seule.</p>
-    <section>
-      <details id="config" open>
-        <summary>Configuration</summary>
-        <div class="fields">
-          <label for="client">ID client OAuth</label>
-          <input id="client" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="…apps.googleusercontent.com">
-          <label for="sheet">ID ou lien de ton Google Sheets Bayit</label>
-          <input id="sheet" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="BAYIT_SHEET_ID ou lien du fichier">
-          <button type="button" class="secondary" id="save">Enregistrer la configuration</button>
-          <small>Ces deux identifiants sont conservés dans ce navigateur uniquement. N’entre ni clé API, ni mot de passe, ni secret client.</small>
-        </div>
-      </details>
-      <div class="actions">
-        <button id="connect" type="button">Connecter mon compte Google</button>
-        <button id="reload" type="button" class="secondary" hidden>Actualiser</button>
-        <button id="disconnect" type="button" class="secondary" hidden>Déconnecter</button>
-      </div>
-      <p class="status" id="status" role="status" aria-live="polite">En attente de connexion.</p>
-      <small>Google demande une autorisation de lecture de tes feuilles de calcul. Bayit TEST02 ne consulte que le fichier choisi et ne modifie aucun fichier.</small>
-    </section>
-    <div id="results" hidden>
-      <section>
-        <h2>Mes recettes</h2>
-        <p id="count" class="status"></p>
-        <div id="list"></div>
-      </section>
-    </div>
-    <section class="technical">
-      <div id="mode"></div><div id="sw-status"></div>
-      <button id="install" type="button" hidden>Installer Bayit</button>
-    </section>
-  </main>
-</body>
-</html>
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#FAF5F0"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Bayit"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; connect-src 'self' https://accounts.google.com/gsi/ https://sheets.googleapis.com; frame-src https://accounts.google.com/gsi/; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="style.css"><title>Bayit</title><script src="https://accounts.google.com/gsi/client" async defer></script><script src="app.js" defer></script></head><body>
+<header class="app-header"><button id="back" class="icon-btn" type="button" aria-label="Retour" hidden>‹</button><button id="menu" class="icon-btn" type="button" aria-label="Menu">☰</button><div class="brand"><img src="icon-192.png" alt=""><span>BAYIT</span></div><button id="search-toggle" class="icon-btn" type="button" aria-label="Rechercher">⌕</button></header>
+<div id="drawer" class="drawer" hidden><button data-nav="home">Accueil</button><button data-nav="cuisine">Cuisine</button><button data-nav="menage">Produits ménagers</button><button data-nav="favorites">Favoris</button><button data-nav="settings">Connexion Google</button></div>
+<main><div id="search-box" hidden><label for="search">Rechercher une recette</label><input id="search" type="search" placeholder="Nom d’une recette…"></div><p class="status" id="status" role="status" aria-live="polite"></p>
+<div id="settings" hidden><h1>Connexion Google</h1><p class="intro">Les recettes sont consultées en lecture seule.</p><section class="panel"><details id="config" open><summary>Configuration</summary><div class="fields"><label for="client">ID client OAuth</label><input id="client" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="…apps.googleusercontent.com"><label for="sheet">ID ou lien de ton Google Sheets Bayit</label><input id="sheet" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ID Google Sheets ou lien"><button type="button" class="secondary" id="save">Enregistrer la configuration</button><small>Ces identifiants restent sur cet appareil. N’entre jamais de secret client ou de clé API.</small></div></details><div class="actions"><button id="connect" type="button">Connecter mon compte Google</button><button id="reload" type="button" class="secondary" hidden>Actualiser</button><button id="disconnect" type="button" class="secondary" hidden>Déconnecter</button></div><small>Autorisation Google Sheets en lecture seule. Aucune modification du fichier.</small></section><section class="technical"><div id="mode"></div><div id="sw-status"></div><button id="install" type="button" hidden>Installer Bayit</button></section></div>
+<div id="content"></div></main><nav class="bottom-nav" aria-label="Navigation principale"><button type="button" data-nav="home"><span>⌂</span>Accueil</button><button type="button" data-nav="favorites"><span>♡</span>Favoris</button><button type="button" data-nav="settings"><span>⚙</span>Connexion</button></nav></body></html>

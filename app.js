@@ -1,126 +1,22 @@
-'use strict';
-const $=id=>document.getElementById(id);
-const scope='https://www.googleapis.com/auth/spreadsheets.readonly';
-const storageKey='bayit-pwa-test02-config';
-let token=null, expires=0, generation=0, busy=false, promptEvent=null, pending=null;
+ 'use strict';
+const $=id=>document.getElementById(id),scope='https://www.googleapis.com/auth/spreadsheets.readonly',storageKey='bayit-pwa-test02-config';
+let token=null,expires=0,generation=0,busy=false,promptEvent=null,pending=null,rows=[],galleries=[],route='home',category='',search='',filterTags=new Set(),variants=new Map();
+const html=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function status(message,kind=''){$('status').textContent=message;$('status').className='status'+(kind?' '+kind:'');}
-function saveConfig(){
-  const client=$('client').value.trim(), raw=$('sheet').value.trim();
-  const match=raw.match(/^https:\/\/docs\.google\.com\/spreadsheets\/d\/([\w-]+)(?:\/|\?|#|$)/);
-  const sheet=match?match[1]:raw;
-  if(!/^[A-Za-z0-9._-]+\.apps\.googleusercontent\.com$/.test(client)){
-    status('ID client OAuth incorrect. Il doit se terminer par .apps.googleusercontent.com.','error');return null;
-  }
-  if(!/^[A-Za-z0-9_-]{20,}$/.test(sheet)){status('ID Google Sheets incorrect. Vérifie le lien ou la propriété BAYIT_SHEET_ID.','error');return null;}
-  $('sheet').value=sheet;
-  try{localStorage.setItem(storageKey,JSON.stringify({client,sheet}));}catch(_){}
-  return {client,sheet};
-}
-function loadConfig(){
-  try{
-    const c=JSON.parse(localStorage.getItem(storageKey)||'null');
-    if(c&&typeof c.client==='string'&&typeof c.sheet==='string'){
-      $('client').value=c.client;$('sheet').value=c.sheet;$('config').open=false;
-    }
-  }catch(_){}
-}
-function setBusy(next){busy=next;$('connect').disabled=next;$('reload').disabled=next;$('save').disabled=next;$('client').disabled=next;$('sheet').disabled=next;}
-function clearResults(){$('results').hidden=true;$('list').replaceChildren();$('count').textContent='';}
-function disconnect(message='Compte déconnecté.'){
-  generation++;if(pending){pending.abort();pending=null;}token=null;expires=0;setBusy(false);clearResults();
-  $('connect').hidden=false;$('disconnect').hidden=true;$('reload').hidden=true;status(message);
-}
-function connect(){
-  if(busy)return;
-  const config=saveConfig();if(!config)return;
-  if(!window.google?.accounts?.oauth2){status('Connexion Google indisponible. Vérifie Internet puis actualise la page.','error');return;}
-  disconnect('Ouverture de la connexion Google…');
-  const current=generation;
-  setBusy(true);$('disconnect').hidden=false;
-  let client;
-  try{
-    client=google.accounts.oauth2.initTokenClient({
-      client_id:config.client,scope,include_granted_scopes:false,
-      callback:response=>{
-        if(current!==generation)return;
-        if(response.error||!response.access_token){disconnect('Connexion Google refusée ou annulée.');return;}
-        if(!google.accounts.oauth2.hasGrantedAllScopes(response,scope)){disconnect('Autorisation de lecture non accordée.');return;}
-        token=response.access_token;expires=Date.now()+Number(response.expires_in||3600)*1000;
-        $('config').open=false;$('connect').hidden=true;$('reload').hidden=false;$('disconnect').hidden=false;
-        fetchRecipes(config.sheet,current);
-      },
-      error_callback:()=>{if(current===generation){disconnect('Fenêtre Google fermée ou bloquée. Réessaie depuis le navigateur si nécessaire.');}}
-    });
-    client.requestAccessToken({prompt:'select_account'});
-  }catch(_){disconnect('Impossible d’ouvrir la connexion Google.');}
-}
-function appendGroup(label, recipes){
-  const block=document.createElement('div'), head=document.createElement('h3');
-  head.textContent=label;block.append(head);
-  for(const item of recipes){
-    const row=document.createElement('div');row.className='recipe';row.textContent=item.title;
-    if(item.gallery){const sub=document.createElement('span');sub.textContent=item.gallery;row.append(sub);}
-    block.append(row);
-  }
-  $('list').append(block);
-}
-function displayRecipes(data){
-  const arrays=data.valueRanges||[];
-  const p=arrays[0]?.values||[],g=arrays[1]?.values||[];
-  const pages=p.slice(1).map(r=>({id:String(r[0]??''),parent:String(r[1]??''),title:String(r[2]??''),gallery:String(r[5]??''),recipe:r[6]}));
-  const map=new Map(pages.map(r=>[r.id,r]));
-  const galleries=new Map(g.slice(1).map(r=>[String(r[0]??''),String(r[2]??'')]));
-  const groups=new Map();let total=0;
-  for(const row of pages){
-    if(!row.recipe)continue;
-    try{if(!JSON.parse(String(row.recipe)))continue;}catch(_){continue;}
-    let parent=map.get(row.parent),root=parent,seen=new Set();
-    while(root?.parent&&!seen.has(root.id)){seen.add(root.id);const next=map.get(root.parent);if(!next)break;root=next;}
-    const name=root?.title||'Autres recettes';
-    if(!groups.has(name))groups.set(name,[]);
-    groups.get(name).push({title:row.title||'Sans titre',gallery:galleries.get(row.gallery)||''});
-    total++;
-  }
-  $('list').replaceChildren();
-  $('count').textContent=total===0?'Aucune recette enregistrée dans ce fichier.':total+' recette'+(total>1?'s':'')+' retrouvée'+(total>1?'s':'');
-  for(const [name,recipes] of groups)appendGroup(name,recipes);
-  $('results').hidden=false;
-}
-async function fetchRecipes(sheet,current){
-  if(!token||Date.now()+30000>=expires){disconnect('Session Google expirée. Reconnecte-toi pour actualiser.');return;}
-  setBusy(true);status('Lecture de tes recettes…');
-  const ctrl=new AbortController();pending=ctrl;
-  const timer=setTimeout(()=>ctrl.abort(),30000);
-  try{
-    const query=new URLSearchParams();
-    query.append('ranges','Pages!A:G');query.append('ranges','Galeries!A:C');
-    query.set('valueRenderOption','UNFORMATTED_VALUE');
-    const url='https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(sheet)+'/values:batchGet?'+query;
-    const resp=await fetch(url,{headers:{Authorization:'Bearer '+token},cache:'no-store',signal:ctrl.signal,credentials:'omit'});
-    if(current!==generation)return;
-    if(resp.status===401){disconnect('Session Google expirée. Reconnecte-toi.');return;}
-    if(resp.status===403)throw Error('Accès refusé : vérifie que l’API Google Sheets est activée et que ton compte a accès au fichier.');
-    if(resp.status===404)throw Error('Fichier introuvable. Vérifie BAYIT_SHEET_ID et le compte Google choisi.');
-    if(resp.status===400)throw Error('Onglets Pages et Galeries introuvables ou fichier incorrect.');
-    if(resp.status===429)throw Error('Google limite temporairement les demandes. Réessaie dans un instant.');
-    if(!resp.ok)throw Error('Google Sheets indisponible (code '+resp.status+').');
-    const data=await resp.json();if(current!==generation)return;
-    displayRecipes(data);status('Connexion réussie · données lues sans modification.','success');
-  }catch(e){
-    if(current!==generation)return;
-    clearResults();status(e.name==='AbortError'?'Le chargement a pris trop de temps. Réessaie.':e instanceof TypeError?'Impossible de joindre Google Sheets. Vérifie Internet.':e.message,'error');
-  }finally{clearTimeout(timer);if(current===generation){pending=null;setBusy(false);}}
-}
-$('save').addEventListener('click',()=>{if(saveConfig()){disconnect('Configuration enregistrée. Connecte ton compte Google.');$('config').open=false;}});
-$('connect').addEventListener('click',connect);
-$('reload').addEventListener('click',()=>{if(!busy){const config=saveConfig();if(config)fetchRecipes(config.sheet,generation);}});
-$('disconnect').addEventListener('click',()=>disconnect());
-for(const id of ['client','sheet'])$(id).addEventListener('input',()=>{if(token)disconnect('Configuration modifiée. Reconnecte ton compte Google.');});
-loadConfig();
-const updateMode=()=>{$('mode').textContent=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true?'Mode application autonome':'Mode navigateur';};
-updateMode();matchMedia('(display-mode: standalone)').addEventListener?.('change',updateMode);
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptEvent=e;$('install').hidden=false;});
-$('install').addEventListener('click',async()=>{if(!promptEvent)return;const p=promptEvent;promptEvent=null;$('install').hidden=true;await p.prompt();});
-window.addEventListener('appinstalled',()=>{$('install').hidden=true;updateMode();});
-if('serviceWorker'in navigator){navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{$('sw-status').textContent='Application installable · TEST02';}).catch(()=>{$('sw-status').textContent='Installation indisponible.';});}
-else $('sw-status').textContent='Installation indisponible.';
+function saveConfig(){const client=$('client').value.trim(),raw=$('sheet').value.trim(),match=raw.match(/^https:\/\/docs\.google\.com\/spreadsheets\/d\/([\w-]+)(?:\/|\?|#|$)/),sheet=match?match[1]:raw;if(!/^[A-Za-z0-9._-]+\.apps\.googleusercontent\.com$/.test(client)){status('ID client OAuth incorrect.','error');return null;}if(!/^[A-Za-z0-9_-]{20,}$/.test(sheet)){status('ID Google Sheets incorrect.','error');return null;}$('sheet').value=sheet;try{localStorage.setItem(storageKey,JSON.stringify({client,sheet}));}catch(_){}return{client,sheet};}
+function loadConfig(){try{const c=JSON.parse(localStorage.getItem(storageKey)||'null');if(c&&typeof c.client==='string'&&typeof c.sheet==='string'){$('client').value=c.client;$('sheet').value=c.sheet;$('config').open=false;}}catch(_){}}
+function setBusy(next){busy=next;for(const id of ['connect','reload','save','client','sheet'])$(id).disabled=next;}
+function disconnect(message='Compte déconnecté.'){generation++;if(pending){pending.abort();pending=null;}token=null;expires=0;rows=[];galleries=[];setBusy(false);$('connect').hidden=false;$('disconnect').hidden=true;$('reload').hidden=true;status(message);route='settings';render();}
+function connect(){if(busy)return;const config=saveConfig();if(!config)return;if(!window.google?.accounts?.oauth2){status('Connexion Google indisponible. Vérifie Internet.','error');return;}disconnect('Ouverture de la connexion Google…');const current=generation;setBusy(true);$('disconnect').hidden=false;try{const client=google.accounts.oauth2.initTokenClient({client_id:config.client,scope,include_granted_scopes:false,callback:response=>{if(current!==generation)return;if(response.error||!response.access_token){disconnect('Connexion Google refusée ou annulée.');return;}if(!google.accounts.oauth2.hasGrantedAllScopes(response,scope)){disconnect('Autorisation de lecture non accordée.');return;}token=response.access_token;expires=Date.now()+Number(response.expires_in||3600)*1000;$('config').open=false;$('connect').hidden=true;$('reload').hidden=false;$('disconnect').hidden=false;fetchRecipes(config.sheet,current,true);},error_callback:()=>{if(current===generation)disconnect('Fenêtre Google fermée ou bloquée.');}});client.requestAccessToken({prompt:'select_account'});}catch(_){disconnect('Impossible d’ouvrir la connexion Google.');}}
+function parseData(data){const p=data.valueRanges?.[0]?.values||[],g=data.valueRanges?.[1]?.values||[];galleries=g.slice(1).map(r=>({id:String(r[0]??''),parent:String(r[1]??''),title:String(r[2]??'')}));rows=p.slice(1).map(r=>{let recipe=null;try{recipe=r[6]?JSON.parse(String(r[6])):null;}catch(_){}return{id:String(r[0]??''),parent:String(r[1]??''),title:String(r[2]??''),image:String(r[3]??''),order:Number(r[4])||0,gallery:String(r[5]??''),recipe};});}
+async function fetchRecipes(sheet,current,goHome=false){if(!token||Date.now()+30000>=expires){disconnect('Session Google expirée. Reconnecte-toi.');return;}setBusy(true);status('Lecture des recettes…');const ctrl=new AbortController();pending=ctrl;const timer=setTimeout(()=>ctrl.abort(),30000);try{const query=new URLSearchParams();query.append('ranges','Pages!A:G');query.append('ranges','Galeries!A:C');query.set('valueRenderOption','UNFORMATTED_VALUE');const url='https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(sheet)+'/values:batchGet?'+query;const resp=await fetch(url,{headers:{Authorization:'Bearer '+token},cache:'no-store',signal:ctrl.signal,credentials:'omit'});if(current!==generation)return;if(resp.status===401){disconnect('Session Google expirée. Reconnecte-toi.');return;}if(resp.status===403)throw Error('Accès refusé : vérifie les autorisations Google Sheets.');if(resp.status===404)throw Error('Fichier introuvable. Vérifie l’ID du Google Sheets.');if(resp.status===400)throw Error('Onglets Pages et Galeries introuvables.');if(resp.status===429)throw Error('Limite temporaire Google atteinte.');if(!resp.ok)throw Error('Erreur Google Sheets : '+resp.status);parseData(await resp.json());if(current!==generation)return;status('');if(goHome)route='home';render();}catch(e){if(current!==generation)return;status(e.name==='AbortError'?'Chargement trop long. Réessaie.':e instanceof TypeError?'Impossible de joindre Google Sheets.':e.message,'error');}finally{clearTimeout(timer);if(current===generation){pending=null;setBusy(false);}}}
+function page(id){return rows.find(r=>r.id===id)}function rootOf(r){let p=r,seen=new Set();while(p?.parent&&!seen.has(p.id)){seen.add(p.id);const parent=page(p.parent);if(!parent)break;p=parent;}return p?.id||'';}function rootKind(r){const root=rootOf(r);return root==='menage'?'menage':root==='cuisine'?'cuisine':root;}function children(id){return rows.filter(r=>r.parent===id).sort((a,b)=>a.order-b.order)}function recipes(id){return rows.filter(r=>r.recipe&&rootKind(r)===id).sort((a,b)=>a.order-b.order)}
+function photoPlaceholder(r){return `<div class="cover-empty" aria-label="Photo non chargée">◇</div>`;}function tags(r){return[...new Set([...(r.recipe?.tags||[]),...(r.recipe?.variants||[]).flatMap(v=>v.fields?.tags||[])])];}function tagClass(t){return /healthy|vég|vegan/i.test(t)?'green':/pessah|pessa'h/i.test(t)?'gold':/linge|halavi|’halavi/i.test(t)?'blue':'';}function card(r){return `<article class="page-card"><button class="page-open" data-open="${html(r.id)}"><div class="cover">${r.recipe?photoPlaceholder(r):`<img src="icon-192.png" alt="">`}</div><div class="page-card-content"><span>${html(r.title)}</span><span>›</span></div></button>${r.recipe&&tags(r).length?`<div class="card-tags">${tags(r).map(t=>`<span class="tag ${tagClass(t)}">${html(t)}</span>`).join('')}</div>`:''}</article>`;}
+function renderHome(){const roots=children('');const top=roots.filter(x=>!x.recipe);$('content').innerHTML=`<h1>Accueil</h1><div class="grid">${top.map(card).join('')}</div>`;}
+function renderCategory(id){const p=page(id),gs=galleries.filter(g=>g.parent===id),items=recipes(id);if(!p){$('content').innerHTML='<p class="empty">Cette page n’existe plus.</p>';return;}const q=search.toLocaleLowerCase('fr');const matches=r=>(!q||r.title.toLocaleLowerCase('fr').includes(q))&&[...filterTags].every(t=>tags(r).includes(t));const active=category;const availableTags=[...new Set(items.flatMap(tags))];$('content').innerHTML=`<div class="banner ${id==='menage'?'menage':''}"><img src="icon-192.png" alt=""></div><h1 class="page-title">${html(p.title)}</h1><nav class="chips" aria-label="Catégories"><button class="chip ${!active?'active':''}" data-cat="">Tout</button>${gs.map(g=>`<button class="chip ${active===g.id?'active':''}" data-cat="${html(g.id)}">${html(g.title)}</button>`).join('')}</nav>${availableTags.length?`<div class="filters"><div class="filter-title">Filtrer par tag</div>${availableTags.map(t=>`<button class="filter ${filterTags.has(t)?'active':''}" data-tag="${html(t)}">${html(t)}</button>`).join('')}</div>`:''}${gs.filter(g=>!active||active===g.id).map(g=>{const rs=items.filter(r=>r.gallery===g.id&&matches(r));return `<section class="category-section"><button class="category-head" data-fold="${html(g.id)}"><span>${html(g.title)}</span><small>${rs.length} recette${rs.length>1?'s':''}　⌃</small></button><div class="grid" data-grid="${html(g.id)}">${rs.map(card).join('')||'<p class="empty">Aucune recette.</p>'}</div></section>`;}).join('')}${!gs.length?`<div class="grid">${items.filter(matches).map(card).join('')||'<p class="empty">Aucune recette.</p>'}</div>`:''}`;}
+function effective(r){const id=variants.get(r.id)||'',v=r.recipe?.variants?.find(v=>v.id===id);return v?{...r.recipe,...(v.fields||{})}:r.recipe;}function listLines(v){return Array.isArray(v)?v:typeof v==='string'?v.split(/\r?\n/).filter(Boolean):[];}
+function renderDetail(id){const r=page(id);if(!r?.recipe){$('content').innerHTML='<p>Recette introuvable.</p>';return;}const d=effective(r),v=r.recipe.variants||[],food=d.type!=='menage';$('content').innerHTML=`<article class="detail"><div class="cover">${photoPlaceholder(r)}</div><h1>${html(r.title)}</h1><div class="meta">${d.prep!=null?`<span>Préparation ${html(d.prep)} min</span>`:''}${d.cook!=null?`<span>Cuisson ${html(d.cook)} min</span>`:''}${d.difficulty?`<span>${html(d.difficulty)}</span>`:''}${food&&d.servings?`<span>${html(d.servings)} ${d.servingUnit==='pieces'?'pièces':'pers.'}</span>`:''}${!food&&d.volume?`<span>${html(d.volume)} ml</span>`:''}</div><div class="card-tags" style="padding:0">${tags(r).map(t=>`<span class="tag ${tagClass(t)}">${html(t)}</span>`).join('')}</div>${v.length?`<section class="detail-section"><h2>Variante</h2><div class="variant-buttons">${[{id:'',name:r.recipe.baseName||'Classique'},...v].map(x=>`<button data-variant="${html(x.id)}" class="${(variants.get(id)||'')===x.id?'active':''}">${html(x.name)}</button>`).join('')}</div></section>`:''}${[['ingredients','Ingrédients'],['steps',food?'Préparation':'Étapes']].map(([key,title])=>`<section class="detail-section"><h2>${title}</h2>${listLines(d[key]).map((line,i)=>`<label class="check-row"><input type="checkbox" data-check="${key}-${i}"><span>${html(line)}</span></label>`).join('')||'<p class="empty">Aucune information.</p>'}</section>`).join('')}${[['usage','Utilisation'],['precautions','Précautions'],['storage','Conservation']].filter(([key])=>d[key]).map(([key,title])=>`<section class="detail-section"><h2>${title}</h2><p>${html(d[key])}</p></section>`).join('')}<p class="detail-notice">TEST03 : consultation uniquement. Les coches sont temporaires et ne modifient pas la recette.</p></article>`;}
+function renderFavorites(){let ids=[];try{ids=JSON.parse(localStorage.getItem('bayit-pwa-favorites')||'[]');}catch(_){}const items=rows.filter(r=>r.recipe&&ids.includes(r.id));$('content').innerHTML='<h1>Favoris</h1>'+(items.length?`<div class="grid">${items.map(card).join('')}</div>`:'<p class="empty">Les favoris seront activés lors d’un prochain test.</p>');}
+function render(){const ready=!!token;const showSettings=route==='settings'||!ready;$('settings').hidden=!showSettings;$('content').hidden=showSettings;$('search-toggle').hidden=showSettings;$('search-box').hidden=showSettings||!searchOpen;$('back').hidden=showSettings||route==='home';$('menu').hidden=!$('back').hidden;$('drawer').hidden=true;document.querySelectorAll('.bottom-nav [data-nav]').forEach(b=>b.classList.toggle('active',b.dataset.nav===(showSettings?'settings':route==='favorites'?'favorites':'home')));if(showSettings)return;if(route==='home')renderHome();else if(route==='favorites')renderFavorites();else if(route.startsWith('recipe:'))renderDetail(route.slice(7));else renderCategory(route);document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>navigate(b.dataset.open));document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{category=b.dataset.cat;render();});document.querySelectorAll('[data-tag]').forEach(b=>b.onclick=()=>{const t=b.dataset.tag;filterTags.has(t)?filterTags.delete(t):filterTags.add(t);render();});document.querySelectorAll('[data-fold]').forEach(b=>b.onclick=()=>{const g=document.querySelector(`[data-grid="${CSS.escape(b.dataset.fold)}"]`);if(g){g.hidden=!g.hidden;b.querySelector('small').textContent=b.querySelector('small').textContent.replace(/[⌃⌄]/g,g.hidden?'⌄':'⌃');}});document.querySelectorAll('[data-variant]').forEach(b=>b.onclick=()=>{variants.set(route.slice(7),b.dataset.variant);render();});}
+let searchOpen=false;function navigate(to){if(to==='settings'||to==='favorites'||to==='home'){route=to;}else{const p=page(to);if(!p)return;route=p.recipe?'recipe:'+p.id:p.id;category='';filterTags.clear();}search='';$('search').value='';searchOpen=false;render();window.scrollTo(0,0);}function goBack(){if(route.startsWith('recipe:'))navigate(page(route.slice(7))?.parent||'home');else navigate('home');}
+$('save').onclick=()=>{if(saveConfig()){disconnect('Configuration enregistrée. Connecte ton compte Google.');$('config').open=false;}};$('connect').onclick=connect;$('reload').onclick=()=>{if(!busy){const c=saveConfig();if(c)fetchRecipes(c.sheet,generation,false);}};$('disconnect').onclick=()=>disconnect();for(const id of ['client','sheet'])$(id).addEventListener('input',()=>{if(token)disconnect('Configuration modifiée. Reconnecte ton compte Google.');});$('menu').onclick=()=>{$('drawer').hidden=!$('drawer').hidden;};$('back').onclick=goBack;$('search-toggle').onclick=()=>{searchOpen=!searchOpen;$('search-box').hidden=!searchOpen;if(searchOpen)$('search').focus();};$('search').oninput=e=>{search=e.target.value;render();};document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>navigate(b.dataset.nav));document.addEventListener('pointerdown',e=>{if(!$('drawer').hidden&&!$('drawer').contains(e.target)&&!$('menu').contains(e.target))$('drawer').hidden=true;});loadConfig();render();const updateMode=()=>{$('mode').textContent=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true?'Mode application autonome':'Mode navigateur';};updateMode();matchMedia('(display-mode: standalone)').addEventListener?.('change',updateMode);window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptEvent=e;$('install').hidden=false;});$('install').onclick=async()=>{if(!promptEvent)return;const p=promptEvent;promptEvent=null;$('install').hidden=true;await p.prompt();};window.addEventListener('appinstalled',()=>{$('install').hidden=true;updateMode();});if('serviceWorker'in navigator){navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{$('sw-status').textContent='Application installable · TEST03';}).catch(()=>{$('sw-status').textContent='Installation indisponible.';});}
