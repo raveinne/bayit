@@ -1,6 +1,6 @@
 'use strict';
-// TEST08 : les fichiers de l'application sont actualisés en priorité depuis le réseau.
-const CACHE='bayit-prototype-v8-offline-1';
+// TEST09 : les fichiers de l'application sont actualisés en priorité depuis le réseau.
+const CACHE='bayit-prototype-v9-interface-1';
 const FILES=['./','./index.html','./style.css','./app.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./apple-touch-icon.png'];
 const PATHS=new Set(FILES.map(f=>new URL(f,self.registration.scope).href));
 self.addEventListener('install',event=>{
