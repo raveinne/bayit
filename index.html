@@ -1,1 +1,58 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#FAF5F0"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Bayit"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest"><title>Bayit</title><style>*{box-sizing:border-box}body{margin:0;background:#FAF5F0;color:#493743;font:16px system-ui,sans-serif}header{display:flex;align-items:center;justify-content:center;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;border-bottom:1px solid #E9DAD8;letter-spacing:2px}header img{width:58px}main{max-width:560px;margin:auto;padding:24px}h1{font-size:26px}section{background:white;border:1px solid #E9DAD8;border-radius:20px;padding:20px;margin:16px 0}button{background:#805B70;color:white;border:0;border-radius:12px;padding:14px 20px;font:inherit}p{line-height:1.55}small{color:#805B70}</style></head><body><header><img src="icon-192.png" alt=""> BAYIT</header><main><small>Prototype · TEST01</small><h1>Bienvenue dans Bayit</h1><section><strong id="mode">Vérification du mode d’ouverture…</strong><p id="status" role="status">Vérification technique…</p><button id="install" hidden>Installer Bayit</button><p id="help">Android : menu Chrome → Ajouter à l’écran d’accueil / Installer. iOS : Safari → Partager → Sur l’écran d’accueil (activer Ouvrir comme app web si proposé).</p></section><section><strong>Cuisine</strong><p>Prototype sans recettes personnelles.</p></section><section><strong>Produits ménagers</strong><p>Aucune connexion à Google Sheets ou Gemini dans ce test.</p></section></main><script src="app.js"></script></body></html>
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#FAF5F0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Bayit">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; connect-src 'self' https://accounts.google.com/gsi/ https://sheets.googleapis.com; frame-src https://accounts.google.com/gsi/; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="icon" href="icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+  <title>Bayit</title>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header><img src="icon-192.png" alt="Bayit"></header>
+  <main>
+    <p class="eyebrow">TEST02 · Connexion Google</p>
+    <h1>Retrouver mes recettes</h1>
+    <p class="intro">Connecte Bayit à ton compte Google pour retrouver tes recettes en lecture seule.</p>
+    <section>
+      <details id="config" open>
+        <summary>Configuration</summary>
+        <div class="fields">
+          <label for="client">ID client OAuth</label>
+          <input id="client" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="…apps.googleusercontent.com">
+          <label for="sheet">ID ou lien de ton Google Sheets Bayit</label>
+          <input id="sheet" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="BAYIT_SHEET_ID ou lien du fichier">
+          <button type="button" class="secondary" id="save">Enregistrer la configuration</button>
+          <small>Ces deux identifiants sont conservés dans ce navigateur uniquement. N’entre ni clé API, ni mot de passe, ni secret client.</small>
+        </div>
+      </details>
+      <div class="actions">
+        <button id="connect" type="button">Connecter mon compte Google</button>
+        <button id="reload" type="button" class="secondary" hidden>Actualiser</button>
+        <button id="disconnect" type="button" class="secondary" hidden>Déconnecter</button>
+      </div>
+      <p class="status" id="status" role="status" aria-live="polite">En attente de connexion.</p>
+      <small>Google demande une autorisation de lecture de tes feuilles de calcul. Bayit TEST02 ne consulte que le fichier choisi et ne modifie aucun fichier.</small>
+    </section>
+    <div id="results" hidden>
+      <section>
+        <h2>Mes recettes</h2>
+        <p id="count" class="status"></p>
+        <div id="list"></div>
+      </section>
+    </div>
+    <section class="technical">
+      <div id="mode"></div><div id="sw-status"></div>
+      <button id="install" type="button" hidden>Installer Bayit</button>
+    </section>
+  </main>
+</body>
+</html>
