@@ -20,3 +20,19 @@
 .drawer button+button{margin-top:2px}.drawer button:active,.drawer button:hover{background:#f4ebec}
 .bottom-nav{grid-template-columns:repeat(3,minmax(0,1fr))!important}.bottom-nav button{font-size:11px!important}.bottom-nav button span{font-size:11px!important;line-height:1.15!important;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:700px){.drawer{top:73px}.bottom-nav{gap:0;padding:5px 8px calc(5px + env(safe-area-inset-bottom))}.bottom-nav button{max-width:100px;padding:6px 3px}}
+
+/* TEST12 : menu latéral fidèle à l'organisation du Bayit original */
+.drawer-shade{position:fixed;inset:0;background:#30242e66;z-index:29}
+body.drawer-open{overflow:hidden}
+.bayit-drawer{position:fixed!important;inset:0 auto 0 0!important;top:0!important;left:0!important;right:auto!important;width:min(82vw,340px)!important;max-height:none!important;height:100dvh!important;z-index:30!important;border:0!important;border-radius:0!important;padding:20px 14px!important;background:#faf5f0!important;display:flex;flex-direction:column;gap:14px;box-shadow:8px 0 30px #49374322!important;overflow-y:auto}
+.bayit-drawer .drawer-head{display:flex;align-items:center;justify-content:space-between;font-size:19px;font-weight:600;padding:4px 5px 10px}
+.bayit-drawer .drawer-head button{width:38px;min-height:38px;justify-content:center;background:transparent;font-size:26px;padding:0}
+.bayit-drawer .drawer-shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.bayit-drawer .drawer-shortcuts button{background:#e9dad8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:9px 2px;font-size:11px!important;color:#805b70;min-height:68px}
+.bayit-drawer .drawer-ico{font-size:21px;line-height:1.2;width:27px;text-align:center;flex:none}
+.bayit-drawer .drawer-section-label{font-size:12px;font-weight:600;color:#796873;padding:8px 8px 0}
+.bayit-drawer .drawer-pages{display:grid;gap:8px}
+.bayit-drawer .drawer-pages button{background:white;min-height:46px;gap:10px;font-size:14px!important}
+.bayit-drawer .drawer-foot{margin-top:auto;border-top:1px solid #e8ddda;padding-top:12px;display:grid;gap:7px}
+.bayit-drawer .drawer-foot button{background:transparent;gap:10px;font-size:13px!important}
+#config[hidden]{display:none!important}
