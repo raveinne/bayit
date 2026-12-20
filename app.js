@@ -160,31 +160,56 @@ function editRecipe(){
  rootSelect.innerHTML=roots.map(x=>`<option value="${html(x.id)}">${html(x.title)}</option>`).join('');
  const currentRoot=saved?.data?.root??rootOf(r),currentGallery=saved?.data?.gallery??r.gallery;
  if(roots.some(x=>x.id===currentRoot))rootSelect.value=currentRoot;
+ // Le select natif reste la source de vérité pour l'enregistrement, mais est masqué visuellement.
+ gallerySelect.classList.add('bayit-native-hidden');
+ const galleryLabel=gallerySelect.closest('label');
+ const pickerButton=document.createElement('button');pickerButton.type='button';pickerButton.className='bayit-category-trigger';pickerButton.setAttribute('aria-label','Choisir une catégorie');
+ galleryLabel.append(pickerButton);
+ function updateCategoryButton(){const option=gallerySelect.selectedOptions[0];pickerButton.textContent=(option?.textContent||'Sans catégorie')+'  ▾';}
  function refreshGallery(selected){
   const list=galleries.filter(g=>g.parent===rootSelect.value);
-  gallerySelect.innerHTML=list.map(g=>`<option value="${html(g.id)}">${html(g.title)}</option>`).join('')+'<option value="__new_category__">＋ Nouvelle catégorie</option>';
-  if(list.some(g=>g.id===selected))gallerySelect.value=selected;
-  else if(list.length)gallerySelect.value=list[0].id;
+  gallerySelect.innerHTML='<option value="">Sans catégorie</option>'+list.map(g=>`<option value="${html(g.id)}">${html(g.title)}</option>`).join('');
+  gallerySelect.value=list.some(g=>g.id===selected)?selected||'':'';
+  updateCategoryButton();
  }
  refreshGallery(currentGallery);
  rootSelect.addEventListener('change',()=>refreshGallery(''));
- let lastGallery=gallerySelect.value;
- gallerySelect.addEventListener('change',()=>{
-  if(gallerySelect.value!=='__new_category__'){lastGallery=gallerySelect.value;return;}
-  gallerySelect.value=lastGallery;
-  const name=prompt('Nom de la nouvelle catégorie :');if(name===null)return;
-  const title=name.trim();if(!title)return;
-  if(title.length>100){alert('Le nom doit contenir 100 caractères maximum.');return;}
-  const parent=rootSelect.value;
-  const duplicate=galleries.find(g=>g.parent===parent&&g.title.toLocaleLowerCase('fr')===title.toLocaleLowerCase('fr'));
-  if(duplicate){gallerySelect.value=duplicate.id;lastGallery=duplicate.id;return;}
-  const id='gal-'+(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36));
-  const item={id,parent,title};galleries.push(item);
-  const drafts=newCategoryDrafts();drafts[id]=item;writeLocal('new-category-drafts',drafts);
-  const cfg=JSON.parse(localStorage.getItem(storageKey)||'{}');if(cfg.sheet)cacheCurrent(cfg.sheet);
-  refreshGallery(id);gallerySelect.value=id;lastGallery=id;
-  syncNewCategory(id).then(ok=>{if(!ok)alert('Catégorie créée sur cet appareil. Sa synchronisation Google est en attente.');});
- });
+ function openCategoryName(){
+  const modal=document.createElement('dialog');modal.className='notes-dialog bayit-category-name-dialog';
+  modal.innerHTML='<form method="dialog" class="notes-dialog-inner"><h2>Nouvelle catégorie</h2><label for="bayit-category-name">Nom de la catégorie</label><input id="bayit-category-name" maxlength="100" placeholder="Ex. : Soupes" autocomplete="off"><p class="bayit-category-error" role="alert"></p><div class="notes-dialog-actions"><button type="button" class="secondary" data-cancel>Annuler</button><button type="button" data-confirm>Créer</button></div></form>';
+  document.body.append(modal);
+  const input=modal.querySelector('input');
+  const close=()=>{modal.close();modal.remove();};
+  modal.querySelector('[data-cancel]').onclick=close;
+  modal.querySelector('[data-confirm]').onclick=()=>{
+   const title=input.value.trim();if(!title){modal.querySelector('.bayit-category-error').textContent='Saisis un nom de catégorie.';input.focus();return;}
+   const parent=rootSelect.value;
+   const duplicate=galleries.find(g=>g.parent===parent&&g.title.toLocaleLowerCase('fr')===title.toLocaleLowerCase('fr'));
+   if(duplicate){refreshGallery(duplicate.id);close();return;}
+   const id='gal-'+(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36));
+   const item={id,parent,title};galleries.push(item);
+   const drafts=newCategoryDrafts();drafts[id]=item;writeLocal('new-category-drafts',drafts);
+   const cfg=JSON.parse(localStorage.getItem(storageKey)||'{}');if(cfg.sheet)cacheCurrent(cfg.sheet);
+   refreshGallery(id);close();
+   syncNewCategory(id).then(ok=>{if(!ok){const hint=dialog.querySelector('.recipe-edit-hint');if(hint)hint.textContent='Nouvelle catégorie conservée sur cet appareil ; synchronisation Google en attente.';}});
+  };
+  modal.addEventListener('cancel',e=>{e.preventDefault();close();});
+  modal.showModal();input.focus();
+ }
+ function openCategoryPicker(){
+  const modal=document.createElement('dialog');modal.className='notes-dialog bayit-category-picker';
+  modal.innerHTML='<div class="bayit-category-picker-inner"><h2>Catégorie</h2><div class="bayit-category-choices"></div><button type="button" class="bayit-category-new">＋ Nouvelle catégorie</button><div class="notes-dialog-actions"><button type="button" class="secondary" data-close>Annuler</button></div></div>';
+  document.body.append(modal);
+  const list=modal.querySelector('.bayit-category-choices');
+  const choices=[{id:'',title:'Sans catégorie'},...galleries.filter(g=>g.parent===rootSelect.value)];
+  const close=()=>{modal.close();modal.remove();};
+  for(const item of choices){const btn=document.createElement('button');btn.type='button';btn.className='bayit-category-choice';btn.textContent=item.title;if(item.id===gallerySelect.value)btn.setAttribute('aria-current','true');btn.onclick=()=>{gallerySelect.value=item.id;updateCategoryButton();close();};list.append(btn);}
+  modal.querySelector('.bayit-category-new').onclick=()=>{close();openCategoryName();};
+  modal.querySelector('[data-close]').onclick=close;
+  modal.addEventListener('cancel',()=>modal.remove());
+  modal.showModal();
+ }
+ pickerButton.onclick=openCategoryPicker;
  const info=amountInfo(r.recipe),quantityKey=r.recipe.servings!=null?'servings':r.recipe.volume!=null?'volume':'quantity';
  const savedQty=saved?.data?.quantity;form.elements.quantity.value=savedQty??(info?.raw??'');
  const savedUnit=saved?.data?.unit;const normalizedUnit=String(savedUnit??r.recipe.servingUnit??r.recipe.unit??(info?.label==='pers.'?'personnes':info?.label??'personnes')).toLowerCase();
