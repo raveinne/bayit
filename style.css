@@ -153,3 +153,9 @@ h1,.page-title,.detail h1{font-size:22px}
 .floating-edit{width:43px;height:43px;right:17px;bottom:calc(94px + env(safe-area-inset-bottom))}
 .floating-edit svg{width:19px;height:19px}
 @media(max-width:700px){.personal-notes.has-notes .note-content{font-size:14px}.floating-edit{width:43px;height:43px}}
+
+.notes-textarea{display:block;width:100%;min-height:84px;resize:vertical;border:1px solid #d9c9d0;border-radius:10px;padding:10px 12px;font:inherit;font-size:14px;line-height:1.55;background:#fff;color:inherit;box-sizing:border-box}
+.notes-textarea:focus{outline:2px solid #805b7050}
+.note-status{font-size:11px;color:#7e737a;margin:5px 0 0}
+.note-status[data-kind=error]{color:#a34850}
+.note-status[data-kind=success]{color:#477c62}
