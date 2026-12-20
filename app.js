@@ -165,7 +165,7 @@ function editRecipe(){
  const galleryLabel=gallerySelect.closest('label');
  const pickerButton=document.createElement('button');pickerButton.type='button';pickerButton.className='bayit-category-trigger';pickerButton.setAttribute('aria-label','Choisir une catégorie');
  galleryLabel.append(pickerButton);
- function updateCategoryButton(){const option=gallerySelect.selectedOptions[0];pickerButton.textContent=(option?.textContent||'Sans catégorie')+'  ▾';}
+ function updateCategoryButton(){const option=gallerySelect.selectedOptions[0];pickerButton.textContent=option?.textContent||'Sans catégorie';}
  function refreshGallery(selected){
   const list=galleries.filter(g=>g.parent===rootSelect.value);
   gallerySelect.innerHTML='<option value="">Sans catégorie</option>'+list.map(g=>`<option value="${html(g.id)}">${html(g.title)}</option>`).join('');
