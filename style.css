@@ -259,3 +259,19 @@ dialog.bayit-category-picker .notes-dialog-actions button:focus-visible{outline:
 .recipe-tags-custom{display:flex;gap:8px;align-items:center}
 .recipe-tags-custom input{min-width:0;flex:1;border:1px solid #e4d7de;border-radius:10px;padding:10px 12px;font:inherit;font-size:14px}
 .recipe-tags-custom button{background:#efe3e7;color:#805b70;border:0;border-radius:10px;padding:10px 12px;font:inherit;font-size:13px}
+
+/* TEST37 : tags groupés, sans grand champ permanent */
+.recipe-tags-editor{margin-top:16px;gap:0}
+.recipe-tags-groups{display:flex;flex-direction:column;gap:19px}
+.recipe-tag-group h3{margin:0 0 11px;font-size:15px;font-weight:500;color:#493b42}
+.recipe-tag-row{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+.recipe-tag-chip{border-radius:24px;padding:8px 13px;background:#fff;border:1px solid #e8dee3;font-size:13px}
+.recipe-tag-chip.active{background:#e8dbe5;color:#805b70;border-color:#e8dbe5}
+.recipe-tag-icon{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:9px;background:#eadcdd;color:#805b70;font-size:21px;line-height:1;padding:0;box-shadow:none}
+.recipe-tag-trash{background:#f5e1e3;color:#a35b65;font-size:18px}
+.bayit-tag-dialog .notes-dialog-actions button{appearance:none!important;border-radius:10px!important;box-shadow:none!important;min-height:43px!important;padding:9px 16px!important;font:inherit!important;font-size:14px!important}
+.bayit-tag-dialog [data-cancel],.bayit-tag-dialog [data-close]{background:#fff!important;color:#45353d!important;border:1px solid #e6e1e3!important}
+.bayit-tag-dialog [data-create]{background:#805b70!important;color:#fff!important;border:1px solid #805b70!important}
+.tag-dialog-error{font-size:12px;color:#a34850;margin:0}
+.tag-delete-list{display:flex;flex-direction:column;gap:7px}
+.tag-delete-option{border:1px solid #e6dbe0;border-radius:10px;background:#fff;color:#805b70;padding:10px;text-align:left;font:inherit;font-size:14px}

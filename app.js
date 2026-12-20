@@ -150,7 +150,7 @@ function editRecipe(){
  const id=route.startsWith('recipe:')?route.slice(7):'',r=page(id);if(!r?.recipe)return;
  document.querySelector('#recipe-edit-dialog')?.remove();
  const dialog=document.createElement('dialog');dialog.id='recipe-edit-dialog';dialog.className='notes-dialog recipe-edit-dialog';
- dialog.innerHTML=`<form method="dialog" class="notes-dialog-inner"><h2>Modifier la recette</h2><label>Titre<input name="title" required maxlength="200"></label><div class="recipe-edit-grid"><label>Préparation (min)<input name="prep" inputmode="numeric" type="number" min="0" step="1"></label><label>Cuisson (min)<input name="cook" inputmode="numeric" type="number" min="0" step="1"></label></div><div class="recipe-edit-grid"><label>Page<select name="root" id="recipe-root"></select></label><label>Catégorie<select name="gallery" id="recipe-gallery"></select></label></div><div class="recipe-edit-grid"><label>Quantité de référence<input name="quantity" type="number" min="0.01" step="any" inputmode="decimal"></label><label>Unité<select name="unit"><option value="personnes">Personnes</option><option value="g">g</option><option value="kg">kg</option><option value="ml">ml</option><option value="l">L</option><option value="pieces">Pièces</option></select></label></div><label>Difficulté<select name="difficulty" aria-label="Difficulté"><option value="">—</option><option value="Facile">Facile</option><option value="Moyenne">Moyenne</option><option value="Difficile">Difficile</option></select></label><div class="recipe-tags-editor"><label for="recipe-tags-chips">Tags</label><p class="recipe-tags-help">Sélectionne les tags ou ajoute un tag personnalisé.</p><div id="recipe-tags-chips" class="recipe-tags-chips"></div><div class="recipe-tags-custom"><input id="recipe-tags-custom" type="text" maxlength="60" placeholder="Nouveau tag"><button id="recipe-tags-add" type="button">Ajouter</button></div></div><div class="recipe-edit-lines"><label for="recipe-ingredients">Ingrédients</label><textarea id="recipe-ingredients" class="recipe-edit-multiline" rows="8" placeholder="Un ingrédient par ligne"></textarea></div><div class="recipe-edit-lines"><label for="recipe-steps">Étapes</label><textarea id="recipe-steps" class="recipe-edit-multiline" rows="10" placeholder="Une étape par ligne"></textarea></div><p class="recipe-edit-hint">Les changements restent sur cet appareil en cas d’échec de synchronisation.</p><div class="notes-dialog-actions"><button type="button" id="recipe-cancel">Annuler</button><button type="button" id="recipe-save">Enregistrer</button></div></form>`;
+ dialog.innerHTML=`<form method="dialog" class="notes-dialog-inner"><h2>Modifier la recette</h2><label>Titre<input name="title" required maxlength="200"></label><div class="recipe-edit-grid"><label>Préparation (min)<input name="prep" inputmode="numeric" type="number" min="0" step="1"></label><label>Cuisson (min)<input name="cook" inputmode="numeric" type="number" min="0" step="1"></label></div><div class="recipe-edit-grid"><label>Page<select name="root" id="recipe-root"></select></label><label>Catégorie<select name="gallery" id="recipe-gallery"></select></label></div><div class="recipe-edit-grid"><label>Quantité de référence<input name="quantity" type="number" min="0.01" step="any" inputmode="decimal"></label><label>Unité<select name="unit"><option value="personnes">Personnes</option><option value="g">g</option><option value="kg">kg</option><option value="ml">ml</option><option value="l">L</option><option value="pieces">Pièces</option></select></label></div><label>Difficulté<select name="difficulty" aria-label="Difficulté"><option value="">—</option><option value="Facile">Facile</option><option value="Moyenne">Moyenne</option><option value="Difficile">Difficile</option></select></label><div class="recipe-tags-editor"><div id="recipe-tags-chips" class="recipe-tags-groups"></div></div><div class="recipe-edit-lines"><label for="recipe-ingredients">Ingrédients</label><textarea id="recipe-ingredients" class="recipe-edit-multiline" rows="8" placeholder="Un ingrédient par ligne"></textarea></div><div class="recipe-edit-lines"><label for="recipe-steps">Étapes</label><textarea id="recipe-steps" class="recipe-edit-multiline" rows="10" placeholder="Une étape par ligne"></textarea></div><p class="recipe-edit-hint">Les changements restent sur cet appareil en cas d’échec de synchronisation.</p><div class="notes-dialog-actions"><button type="button" id="recipe-cancel">Annuler</button><button type="button" id="recipe-save">Enregistrer</button></div></form>`;
  document.body.append(dialog);
  const form=dialog.querySelector('form'),saved=recipeDrafts()[id];
  const current=saved?.data||{title:r.title,prep:r.recipe.prep,cook:r.recipe.cook,difficulty:r.recipe.difficulty};
@@ -215,17 +215,50 @@ function editRecipe(){
  const savedUnit=saved?.data?.unit;const normalizedUnit=String(savedUnit??r.recipe.servingUnit??r.recipe.unit??(info?.label==='pers.'?'personnes':info?.label??'personnes')).toLowerCase();
  if([...form.elements.unit.options].some(o=>o.value===normalizedUnit))form.elements.unit.value=normalizedUnit;
  const selectedTags=new Set(Array.isArray(current.tags)?current.tags:(Array.isArray(r.recipe.tags)?r.recipe.tags:[]));
- const suggestedTags=['Healthy','Végé','Végan','Simple','Rapide','Sans lait','Sans gluten','Pessa’h'];
- const tagsArea=dialog.querySelector('#recipe-tags-chips');
+ const builtinGroups={"Casherout":["Bassari","’Halavi","Parvé","Pessah"],"Régime":["Végétarien","Végan"],"Autres":["De saison","Healthy","Rapide","Simple","Sans lait","Sans gluten"]};
+ const legacyAliases={"Végé":"Végétarien","Végan":"Végan","Pessa’h":"Pessah"};
+ const customStore=()=>readLocal('recipe-custom-tags',{});
+ const tagGroups=dialog.querySelector('#recipe-tags-chips');
+ const openTagDialog=(group)=>{
+  const modal=document.createElement('dialog');modal.className='notes-dialog bayit-tag-dialog';
+  modal.innerHTML='<form method="dialog" class="notes-dialog-inner"><h2>Nouveau tag</h2><label>Nom du tag<input maxlength="60" required placeholder="Ex. : Sans œufs"></label><p class="tag-dialog-error" role="alert"></p><div class="notes-dialog-actions"><button type="button" data-cancel>Annuler</button><button type="button" data-create>Créer</button></div></form>';
+  document.body.append(modal);const input=modal.querySelector('input');
+  const close=()=>{modal.close();modal.remove();};modal.querySelector('[data-cancel]').onclick=close;
+  modal.querySelector('[data-create]').onclick=()=>{
+   const name=input.value.trim();if(!name){modal.querySelector('.tag-dialog-error').textContent='Indique un nom.';return;}
+   const store=customStore();const all=Object.values(builtinGroups).flat().concat(Object.values(store).flat());
+   if(all.some(t=>t.toLocaleLowerCase('fr')===name.toLocaleLowerCase('fr'))){modal.querySelector('.tag-dialog-error').textContent='Ce tag existe déjà.';return;}
+   store[group]=[...(store[group]||[]),name];writeLocal('recipe-custom-tags',store);selectedTags.add(name);close();drawTags();
+  };
+  modal.addEventListener('cancel',()=>modal.remove());modal.showModal();input.focus();
+ };
  const drawTags=()=>{
-  const all=[...new Set([...suggestedTags,...selectedTags])];
-  tagsArea.replaceChildren();
-  for(const name of all){const button=document.createElement('button');button.type='button';button.className='recipe-tag-chip'+(selectedTags.has(name)?' active':'');button.textContent=name;button.setAttribute('aria-pressed',String(selectedTags.has(name)));button.onclick=()=>{selectedTags.has(name)?selectedTags.delete(name):selectedTags.add(name);drawTags();};tagsArea.append(button);}
+  tagGroups.replaceChildren();const custom=customStore();
+  const groups={...builtinGroups};
+  for(const name of selectedTags){if(!Object.values(groups).flat().includes(name)&&!Object.values(custom).flat().includes(name))groups.Autres=[...groups.Autres,name];}
+  for(const [group,defaults] of Object.entries(groups)){
+   const section=document.createElement('section');section.className='recipe-tag-group';
+   const title=document.createElement('h3');title.textContent=group;section.append(title);
+   const row=document.createElement('div');row.className='recipe-tag-row';
+   for(const name of [...new Set([...defaults,...(custom[group]||[])])]){
+    const chip=document.createElement('button');chip.type='button';chip.className='recipe-tag-chip'+(selectedTags.has(name)?' active':'');chip.textContent=name;chip.setAttribute('aria-pressed',String(selectedTags.has(name)));
+    chip.onclick=()=>{selectedTags.has(name)?selectedTags.delete(name):selectedTags.add(name);drawTags();};row.append(chip);
+   }
+   const plus=document.createElement('button');plus.type='button';plus.className='recipe-tag-icon';plus.textContent='+';plus.setAttribute('aria-label','Ajouter un tag dans '+group);plus.onclick=()=>openTagDialog(group);row.append(plus);
+   if((custom[group]||[]).length){
+    const trash=document.createElement('button');trash.type='button';trash.className='recipe-tag-icon recipe-tag-trash';trash.textContent='♜';trash.innerHTML='&#128465;';trash.setAttribute('aria-label','Supprimer un tag personnalisé de '+group);
+    trash.onclick=()=>{
+     const modal=document.createElement('dialog');modal.className='notes-dialog bayit-tag-dialog';
+     modal.innerHTML='<div class="notes-dialog-inner"><h2>Supprimer un tag</h2><p>Choisis le tag personnalisé à supprimer de cette liste.</p><div class="tag-delete-list"></div><div class="notes-dialog-actions"><button type="button" data-close>Annuler</button></div></div>';
+     document.body.append(modal);const close=()=>{modal.close();modal.remove();};modal.querySelector('[data-close]').onclick=close;
+     for(const name of custom[group]){const btn=document.createElement('button');btn.type='button';btn.className='tag-delete-option';btn.textContent='Supprimer « '+name+' »';btn.onclick=()=>{if(!confirm('Supprimer le tag « '+name+' » de cette liste ?'))return;const store=customStore();store[group]=(store[group]||[]).filter(t=>t!==name);writeLocal('recipe-custom-tags',store);selectedTags.delete(name);close();drawTags();};modal.querySelector('.tag-delete-list').append(btn);}
+     modal.addEventListener('cancel',()=>modal.remove());modal.showModal();
+    };row.append(trash);
+   }
+   section.append(row);tagGroups.append(section);
+  }
  };
  drawTags();
- const tagInput=dialog.querySelector('#recipe-tags-custom');
- dialog.querySelector('#recipe-tags-add').onclick=()=>{const name=tagInput.value.trim();if(!name)return;selectedTags.add(name);tagInput.value='';drawTags();};
- tagInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();dialog.querySelector('#recipe-tags-add').click();}});
  const ingredientBox=dialog.querySelector('#recipe-ingredients');
  const stepsBox=dialog.querySelector('#recipe-steps');
  ingredientBox.value=listLines(current.ingredients??r.recipe.ingredients).join('\n');
