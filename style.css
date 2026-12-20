@@ -185,3 +185,9 @@ h1,.page-title,.detail h1{font-size:22px}
 .notes-dialog-inner label select[name="difficulty"]:focus{outline:2px solid #805b70;outline-offset:1px}
 
 .recipe-edit-dialog{width:min(94vw,610px);max-height:88dvh}.recipe-edit-dialog .notes-dialog-inner{overflow-y:auto;max-height:88dvh}.recipe-edit-lines{display:flex;flex-direction:column;gap:10px;margin-top:8px}.recipe-edit-lines h3{font-size:16px;font-weight:600;margin:0;color:#624757}.recipe-edit-line{display:flex;align-items:flex-start;gap:8px;margin-bottom:9px}.recipe-edit-line textarea{flex:1;min-width:0;box-sizing:border-box;border:1px solid #e3dce0;border-radius:10px;padding:10px 12px;font:inherit;font-size:14px;line-height:1.45;resize:vertical;background:#fff;color:#45353d}.recipe-line-actions{display:flex;gap:3px}.recipe-line-actions button{width:30px;height:34px;padding:0;border:1px solid #e9dfe4;background:#f6edef;color:#805b70;border-radius:8px;font-size:18px}.recipe-line-add{align-self:flex-start;border:1px solid #e5d7de;border-radius:10px;padding:9px 13px;background:#f4e9ed;color:#805b70;font-size:13px}@media(max-width:500px){.recipe-edit-line{flex-wrap:wrap}.recipe-line-actions{margin-left:auto}.recipe-edit-dialog .notes-dialog-inner{padding:18px}}
+
+/* TEST29 : champs multiligne identiques à Bayit original */
+.recipe-edit-lines{gap:7px;margin-top:12px}
+.recipe-edit-lines>label{font-size:15px;color:#62535b}
+.recipe-edit-multiline{box-sizing:border-box;display:block;width:100%;min-height:145px;border:1px solid #e3dce0;border-radius:12px;padding:13px 15px;background:#fff;color:#45353d;font:inherit;font-size:15px;line-height:1.55;resize:vertical}
+.recipe-edit-multiline:focus{outline:2px solid #805b70;outline-offset:1px}

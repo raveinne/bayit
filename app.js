@@ -124,29 +124,20 @@ function editRecipe(){
  const id=route.startsWith('recipe:')?route.slice(7):'',r=page(id);if(!r?.recipe)return;
  document.querySelector('#recipe-edit-dialog')?.remove();
  const dialog=document.createElement('dialog');dialog.id='recipe-edit-dialog';dialog.className='notes-dialog recipe-edit-dialog';
- dialog.innerHTML=`<form method="dialog" class="notes-dialog-inner"><h2>Modifier la recette</h2><label>Titre<input name="title" required maxlength="200"></label><div class="recipe-edit-grid"><label>Préparation (min)<input name="prep" inputmode="numeric" type="number" min="0" step="1"></label><label>Cuisson (min)<input name="cook" inputmode="numeric" type="number" min="0" step="1"></label></div><label>Difficulté<select name="difficulty" aria-label="Difficulté"><option value="">—</option><option value="Facile">Facile</option><option value="Moyenne">Moyenne</option><option value="Difficile">Difficile</option></select></label><div class="recipe-edit-lines"><h3>Ingrédients</h3><div data-edit-lines="ingredients"></div><button type="button" class="recipe-line-add" data-add-line="ingredients">+ Ajouter un ingrédient</button></div><div class="recipe-edit-lines"><h3>Étapes</h3><div data-edit-lines="steps"></div><button type="button" class="recipe-line-add" data-add-line="steps">+ Ajouter une étape</button></div><p class="recipe-edit-hint">Les changements restent sur cet appareil en cas d’échec de synchronisation.</p><div class="notes-dialog-actions"><button type="button" id="recipe-cancel">Annuler</button><button type="button" id="recipe-save">Enregistrer</button></div></form>`;
+ dialog.innerHTML=`<form method="dialog" class="notes-dialog-inner"><h2>Modifier la recette</h2><label>Titre<input name="title" required maxlength="200"></label><div class="recipe-edit-grid"><label>Préparation (min)<input name="prep" inputmode="numeric" type="number" min="0" step="1"></label><label>Cuisson (min)<input name="cook" inputmode="numeric" type="number" min="0" step="1"></label></div><label>Difficulté<select name="difficulty" aria-label="Difficulté"><option value="">—</option><option value="Facile">Facile</option><option value="Moyenne">Moyenne</option><option value="Difficile">Difficile</option></select></label><div class="recipe-edit-lines"><label for="recipe-ingredients">Ingrédients</label><textarea id="recipe-ingredients" class="recipe-edit-multiline" rows="8" placeholder="Un ingrédient par ligne"></textarea></div><div class="recipe-edit-lines"><label for="recipe-steps">Étapes</label><textarea id="recipe-steps" class="recipe-edit-multiline" rows="10" placeholder="Une étape par ligne"></textarea></div><p class="recipe-edit-hint">Les changements restent sur cet appareil en cas d’échec de synchronisation.</p><div class="notes-dialog-actions"><button type="button" id="recipe-cancel">Annuler</button><button type="button" id="recipe-save">Enregistrer</button></div></form>`;
  document.body.append(dialog);
  const form=dialog.querySelector('form'),saved=recipeDrafts()[id];
  const current=saved?.data||{title:r.title,prep:r.recipe.prep,cook:r.recipe.cook,difficulty:r.recipe.difficulty};
  for(const name of ['title','prep','cook'])form.elements[name].value=current[name]??'';const difficulty=String(current.difficulty??'');if(difficulty&&!Array.from(form.elements.difficulty.options).some(o=>o.value===difficulty)){const opt=document.createElement('option');opt.value=difficulty;opt.textContent=difficulty;form.elements.difficulty.append(opt);}form.elements.difficulty.value=difficulty;
- const editLists={ingredients:listLines(current.ingredients??r.recipe.ingredients).map(String),steps:listLines(current.steps??r.recipe.steps).map(String)};
- const drawLines=key=>{
-  const wrap=dialog.querySelector('[data-edit-lines="'+key+'"]');wrap.innerHTML='';
-  editLists[key].forEach((value,i)=>{
-   const line=document.createElement('div');line.className='recipe-edit-line';
-   const field=document.createElement('textarea');field.rows=key==='steps'?2:1;field.value=value;field.setAttribute('aria-label',(key==='steps'?'Étape ':'Ingrédient ')+(i+1));field.addEventListener('input',()=>{editLists[key][i]=field.value;});
-   const actions=document.createElement('div');actions.className='recipe-line-actions';
-   function move(delta){const j=i+delta;if(j<0||j>=editLists[key].length)return;[editLists[key][i],editLists[key][j]]=[editLists[key][j],editLists[key][i]];drawLines(key);}
-   for(const [label,symbol,action] of [['Monter','↑',()=>move(-1)],['Descendre','↓',()=>move(1)],['Supprimer','×',()=>{editLists[key].splice(i,1);drawLines(key);}]]){const button=document.createElement('button');button.type='button';button.textContent=symbol;button.title=label;button.setAttribute('aria-label',label+' '+(i+1));button.onclick=action;actions.append(button);}
-   line.append(field,actions);wrap.append(line);
-  });
- };
- for(const key of ['ingredients','steps']){drawLines(key);dialog.querySelector('[data-add-line="'+key+'"]').onclick=()=>{editLists[key].push('');drawLines(key);const fields=dialog.querySelectorAll('[data-edit-lines="'+key+'"] textarea');fields[fields.length-1]?.focus();};}
+ const ingredientBox=dialog.querySelector('#recipe-ingredients');
+ const stepsBox=dialog.querySelector('#recipe-steps');
+ ingredientBox.value=listLines(current.ingredients??r.recipe.ingredients).join('\n');
+ stepsBox.value=listLines(current.steps??r.recipe.steps).join('\n');
  dialog.querySelector('#recipe-cancel').onclick=()=>{dialog.close();dialog.remove();};
  dialog.querySelector('#recipe-save').onclick=async()=>{
   const title=form.elements.title.value.trim();if(!title){form.elements.title.focus();return;}
   const num=n=>form.elements[n].value===''?null:Number(form.elements[n].value);
-  const data={title,prep:num('prep'),cook:num('cook'),difficulty:form.elements.difficulty.value.trim(),ingredients:editLists.ingredients.filter(x=>x.trim()),steps:editLists.steps.filter(x=>x.trim())};
+  const data={title,prep:num('prep'),cook:num('cook'),difficulty:form.elements.difficulty.value.trim(),ingredients:ingredientBox.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean),steps:stepsBox.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)};
   const drafts=recipeDrafts();drafts[id]={base:saved?.base||{title:r.title,recipe:structuredClone(r.recipe)},data};writeLocal('recipe-drafts',drafts);
   r.title=data.title;for(const key of ['prep','cook','difficulty']){if(data[key]===null||data[key]==='')delete r.recipe[key];else r.recipe[key]=data[key];}for(const key of ['ingredients','steps'])r.recipe[key]=Array.isArray(drafts[id].base.recipe[key])?data[key]:data[key].join('\n');
   cacheCurrent(JSON.parse(localStorage.getItem(storageKey)||'{}').sheet||'');
