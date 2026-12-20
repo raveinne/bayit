@@ -93,3 +93,13 @@ main{max-width:982px;padding:20px 16px 110px}h1{font-size:23px;font-weight:700}h
 .personal-notes{position:relative;background:#efe4e4;border-radius:18px;padding:22px 22px 25px;margin-bottom:60px}.personal-notes h2{display:flex;align-items:center;gap:10px;color:#805b70;margin:0 32px 22px 0;font-size:19px;font-weight:500}.personal-notes .note-content{margin:0;font-size:16px}.notes-edit{position:absolute;right:20px;top:19px;border:0;background:transparent;color:#805b70;font-size:23px}
 .floating-edit{position:fixed;right:20px;bottom:calc(95px + env(safe-area-inset-bottom));z-index:5;width:52px;height:52px;border:0;border-radius:50%;display:grid;place-items:center;background:#805b70;color:white;box-shadow:0 3px 10px #49374320}
 @media(max-width:700px){.detail-cover .cover{aspect-ratio:2.4/1}.detail-section{padding:22px 0}.personal-notes{padding:20px}.floating-edit{bottom:calc(94px + env(safe-area-inset-bottom))}}
+
+/* TEST17 — cohérence du site original et navigation Android */
+.chips{gap:7px;scroll-behavior:auto;overscroll-behavior-inline:contain;scrollbar-width:none}.chip{padding:7px 13px;font-size:14px;min-height:39px}
+.filter-toggle{background:#e9dad8;border-radius:12px;padding:10px 15px;gap:10px;color:#493743;font-size:14px;font-weight:500;min-height:43px}.filter-toggle svg{flex:none}.filter-area{margin-top:0;margin-bottom:22px}
+.category-section .grid[hidden]{display:none!important}.category-section:has(.grid[hidden]){margin-bottom:13px}.category-section:has(.grid[hidden]) .category-head{padding-bottom:4px}
+.banner img{object-fit:contain!important;object-position:center center!important}.banner{display:grid;place-items:center}
+.brand{cursor:pointer}.brand:focus-visible{outline:2px solid #805b70;outline-offset:3px;border-radius:9px}
+.bayit-drawer .drawer-group-toggle.selected{background:#805b70;color:white}.bayit-drawer .drawer-group-toggle.selected svg{stroke:white}
+.bayit-drawer .drawer-shortcuts button.selected{background:#805b70;color:white}.bayit-drawer .drawer-shortcuts button.selected svg{stroke:white}
+button{-webkit-tap-highlight-color:transparent}button:focus:not(:focus-visible){outline:none!important}button:focus-visible{outline:2px solid #805b70!important;outline-offset:2px!important}
