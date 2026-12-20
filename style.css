@@ -141,3 +141,15 @@ h1,.page-title,.detail h1{font-size:22px}
 .personal-notes.no-notes h2{margin-bottom:7px;font-size:16px}
 .personal-notes.no-notes .empty{margin:0;font-size:13px;line-height:1.45;color:#786b71}
 .personal-notes.no-notes .notes-edit{top:12px;right:16px;font-size:19px}
+
+/* TEST20 — notes et crayon compacts */
+.personal-notes.has-notes .note-content{font-size:14px;line-height:1.55;font-weight:400}
+.personal-notes.has-notes{padding:18px 20px 20px;margin-bottom:32px}
+.personal-notes.has-notes h2{font-size:17px;margin-bottom:13px}
+.personal-notes.no-notes{padding:12px 16px 13px!important;margin-bottom:24px!important;border-radius:16px}
+.personal-notes.no-notes h2{font-size:15px;margin-bottom:2px!important;line-height:1.25}
+.personal-notes.no-notes .empty{font-size:12px;line-height:1.3;margin:0!important}
+.personal-notes.no-notes .notes-edit{top:9px;right:13px;font-size:17px}
+.floating-edit{width:43px;height:43px;right:17px;bottom:calc(94px + env(safe-area-inset-bottom))}
+.floating-edit svg{width:19px;height:19px}
+@media(max-width:700px){.personal-notes.has-notes .note-content{font-size:14px}.floating-edit{width:43px;height:43px}}
