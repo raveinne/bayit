@@ -291,11 +291,28 @@ function editRecipe(){
  ingredientBox.value=baseFields.ingredients;stepsBox.value=baseFields.steps;showVariant('');
  dialog.querySelector('#recipe-variant-add').onclick=()=>{
   storeActiveVariant();
-  const name=window.prompt('Nom de la variante (ex. : Sans lait) :');if(name===null)return;
-  const trimmed=name.trim();if(!trimmed)return;
-  const id='variant-'+(typeof crypto!=='undefined'&&crypto.randomUUID?crypto.randomUUID():Date.now().toString(36));
-  variantItems.push({id,name:trimmed,fields:{ingredients:baseFields.ingredients.split(/\r?\n/).filter(Boolean),steps:baseFields.steps.split(/\r?\n/).filter(Boolean)}});
-  activeVariant='';showVariant(id);
+  document.querySelector('#bayit-variant-create-dialog')?.remove();
+  const modal=document.createElement('dialog');
+  modal.id='bayit-variant-create-dialog';modal.className='notes-dialog bayit-variant-create-dialog';
+  modal.innerHTML='<form method="dialog" class="notes-dialog-inner"><h2>Nouvelle variante</h2><label for="bayit-variant-new-name">Nom de la variante</label><input id="bayit-variant-new-name" type="text" maxlength="80" placeholder="Ex. : Sans lait" autocomplete="off"><p class="bayit-variant-error" role="status"></p><div class="notes-dialog-actions"><button type="button" data-cancel>Annuler</button><button type="button" data-create>Créer</button></div></form>';
+  document.body.append(modal);
+  const input=modal.querySelector('input');
+  const close=()=>{modal.close();modal.remove();};
+  modal.querySelector('[data-cancel]').onclick=close;
+  modal.addEventListener('cancel',()=>modal.remove());
+  const create=()=>{
+   const trimmed=input.value.trim();
+   if(!trimmed){modal.querySelector('.bayit-variant-error').textContent='Saisis un nom de variante.';input.focus();return;}
+   if(variantItems.some(v=>v.name.toLocaleLowerCase('fr')===trimmed.toLocaleLowerCase('fr'))){modal.querySelector('.bayit-variant-error').textContent='Cette variante existe déjà.';return;}
+   const id='variant-'+(typeof crypto!=='undefined'&&crypto.randomUUID?crypto.randomUUID():Date.now().toString(36));
+   variantItems.push({id,name:trimmed,fields:{ingredients:baseFields.ingredients.split(/\r?\n/).filter(Boolean),steps:baseFields.steps.split(/\r?\n/).filter(Boolean)}});
+   close();activeVariant='';showVariant(id);
+  };
+  modal.querySelector('[data-create]').onclick=create;
+  input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();create();}});
+  modal.showModal();
+  // Pas de focus automatique : le clavier Android ne s'ouvre que si l'utilisateur touche le champ.
+  modal.querySelector('[data-cancel]').focus({preventScroll:true});
  };
  dialog.querySelector('#recipe-variant-remove').onclick=()=>{
   if(!activeVariant||!confirm('Supprimer cette variante ?'))return;
@@ -314,7 +331,7 @@ function editRecipe(){
   cacheCurrent(JSON.parse(localStorage.getItem(storageKey)||'{}').sheet||'');
   dialog.close();dialog.remove();render();await syncRecipeEdit(id);
  };
- dialog.addEventListener('cancel',()=>dialog.remove());dialog.showModal();form.elements.title.focus();
+ dialog.addEventListener('cancel',()=>dialog.remove());dialog.showModal();dialog.querySelector('h2').setAttribute('tabindex','-1');dialog.querySelector('h2').focus({preventScroll:true});
 }
 async function syncRecipeEdit(id){
  const draft=recipeDrafts()[id],r=page(id);if(!draft||!r)return;

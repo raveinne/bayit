@@ -308,3 +308,15 @@ dialog.bayit-category-picker .notes-dialog-actions button:focus-visible{outline:
 .recipe-variant-tab{padding:9px 14px;border-radius:22px;font-size:14px}
 .recipe-variant-add{display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 36px;width:36px;height:36px;min-width:36px;min-height:36px;padding:0!important;border:0!important;border-radius:10px!important;background:#eadbda!important;color:#805b70!important;font-size:23px!important;line-height:1!important;box-shadow:none!important;align-self:center!important}
 .recipe-variant-hint{display:none!important}
+
+/* TEST41 : fenêtre Bayit pour ajouter une variante */
+dialog.bayit-variant-create-dialog{width:min(92vw,420px);border:0;border-radius:20px;box-shadow:0 12px 45px #25182045}
+.bayit-variant-create-dialog .notes-dialog-inner{padding:24px;gap:14px}
+.bayit-variant-create-dialog h2{margin:0 0 8px;font-size:23px;font-weight:600}
+.bayit-variant-create-dialog label{font-size:15px;color:#45353d}
+.bayit-variant-create-dialog input{box-sizing:border-box;width:100%;min-height:48px;border:1px solid #e4dfe1;border-radius:11px;padding:12px 14px;background:#fff;color:#45353d;font:inherit;font-size:15px}
+.bayit-variant-error{color:#a34850;font-size:12px;margin:0}
+.bayit-variant-error:empty{display:none}
+dialog.bayit-variant-create-dialog .notes-dialog-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:12px}
+dialog.bayit-variant-create-dialog .notes-dialog-actions button{appearance:none!important;-webkit-appearance:none!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:43px!important;width:auto!important;min-width:94px!important;padding:10px 17px!important;border-radius:11px!important;border:1px solid #e6dfe2!important;background:#fff!important;color:#493743!important;box-shadow:none!important;text-shadow:none!important;font:inherit!important;font-size:15px!important;line-height:1.2!important}
+dialog.bayit-variant-create-dialog .notes-dialog-actions button[data-create]{background:#805b70!important;color:white!important;border-color:#805b70!important}
