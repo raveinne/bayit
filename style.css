@@ -198,3 +198,6 @@ h1,.page-title,.detail h1{font-size:22px}
 
 .recipe-create-category{display:block;width:100%;margin-top:7px;text-align:left;background:#eadbda;color:#805b70;border:0;border-radius:10px;padding:11px 13px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .recipe-create-category:hover{background:#e2d0d2}
+
+/* TEST32 : nouvelle catégorie directement dans le sélecteur */
+.recipe-edit-dialog select option[value="__new_category__"]{background:#eadbda;color:#805b70;font-weight:600}

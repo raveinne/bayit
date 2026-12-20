@@ -160,23 +160,31 @@ function editRecipe(){
  rootSelect.innerHTML=roots.map(x=>`<option value="${html(x.id)}">${html(x.title)}</option>`).join('');
  const currentRoot=saved?.data?.root??rootOf(r),currentGallery=saved?.data?.gallery??r.gallery;
  if(roots.some(x=>x.id===currentRoot))rootSelect.value=currentRoot;
- function refreshGallery(selected){const list=galleries.filter(g=>g.parent===rootSelect.value);gallerySelect.innerHTML=list.map(g=>`<option value="${html(g.id)}">${html(g.title)}</option>`).join('');if(list.some(g=>g.id===selected))gallerySelect.value=selected;}
- refreshGallery(currentGallery);rootSelect.addEventListener('change',()=>refreshGallery(''));
- const createCat=document.createElement('button');createCat.type='button';createCat.className='recipe-create-category';createCat.textContent='+ Nouvelle catégorie';gallerySelect.parentElement.append(createCat);
- createCat.onclick=()=>{
+ function refreshGallery(selected){
+  const list=galleries.filter(g=>g.parent===rootSelect.value);
+  gallerySelect.innerHTML=list.map(g=>`<option value="${html(g.id)}">${html(g.title)}</option>`).join('')+'<option value="__new_category__">＋ Nouvelle catégorie</option>';
+  if(list.some(g=>g.id===selected))gallerySelect.value=selected;
+  else if(list.length)gallerySelect.value=list[0].id;
+ }
+ refreshGallery(currentGallery);
+ rootSelect.addEventListener('change',()=>refreshGallery(''));
+ let lastGallery=gallerySelect.value;
+ gallerySelect.addEventListener('change',()=>{
+  if(gallerySelect.value!=='__new_category__'){lastGallery=gallerySelect.value;return;}
+  gallerySelect.value=lastGallery;
   const name=prompt('Nom de la nouvelle catégorie :');if(name===null)return;
   const title=name.trim();if(!title)return;
   if(title.length>100){alert('Le nom doit contenir 100 caractères maximum.');return;}
   const parent=rootSelect.value;
   const duplicate=galleries.find(g=>g.parent===parent&&g.title.toLocaleLowerCase('fr')===title.toLocaleLowerCase('fr'));
-  if(duplicate){gallerySelect.value=duplicate.id;return;}
+  if(duplicate){gallerySelect.value=duplicate.id;lastGallery=duplicate.id;return;}
   const id='gal-'+(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36));
   const item={id,parent,title};galleries.push(item);
   const drafts=newCategoryDrafts();drafts[id]=item;writeLocal('new-category-drafts',drafts);
   const cfg=JSON.parse(localStorage.getItem(storageKey)||'{}');if(cfg.sheet)cacheCurrent(cfg.sheet);
-  refreshGallery(id);gallerySelect.value=id;
+  refreshGallery(id);gallerySelect.value=id;lastGallery=id;
   syncNewCategory(id).then(ok=>{if(!ok)alert('Catégorie créée sur cet appareil. Sa synchronisation Google est en attente.');});
- };
+ });
  const info=amountInfo(r.recipe),quantityKey=r.recipe.servings!=null?'servings':r.recipe.volume!=null?'volume':'quantity';
  const savedQty=saved?.data?.quantity;form.elements.quantity.value=savedQty??(info?.raw??'');
  const savedUnit=saved?.data?.unit;const normalizedUnit=String(savedUnit??r.recipe.servingUnit??r.recipe.unit??(info?.label==='pers.'?'personnes':info?.label??'personnes')).toLowerCase();

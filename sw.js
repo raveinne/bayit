@@ -1,7 +1,7 @@
 'use strict';
 // TEST13 : les fichiers de l'application sont actualisés en priorité depuis le réseau.
-const CACHE='bayit-prototype-v31-blocs-texte';
-const FILES=['./','./index.html','./style.css','./app.js','./style.css?v=29','./app.js?v=29','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./apple-touch-icon.png'];
+const CACHE='bayit-prototype-v32-category-select';
+const FILES=['./','./index.html','./style.css','./app.js','./style.css?v=32','./app.js?v=32','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./apple-touch-icon.png'];
 const PATHS=new Set(FILES.map(f=>new URL(f,self.registration.scope).href));
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)));
