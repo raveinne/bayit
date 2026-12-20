@@ -335,7 +335,10 @@ function editRecipe(){
   modal.querySelector('[data-delete]').onclick=()=>{
    const index=variantItems.findIndex(v=>v.id===chosen.id);
    if(index>=0)variantItems.splice(index,1);
-   close();activeVariant='';showVariant('');
+   close();
+   // Garder l'ancien identifiant le temps que showVariant() détecte un changement.
+   // Sinon son garde-fou ignore le rafraîchissement et la pastille reste affichée.
+   showVariant('');
   };
   modal.showModal();modal.querySelector('[data-cancel]').focus({preventScroll:true});
  }
