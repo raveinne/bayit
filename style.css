@@ -248,3 +248,14 @@ dialog.bayit-category-picker .notes-dialog-actions {
 }
 dialog.bayit-category-name-dialog .notes-dialog-actions button:focus-visible,
 dialog.bayit-category-picker .notes-dialog-actions button:focus-visible{outline:2px solid #805b70!important;outline-offset:2px!important}
+
+/* TEST36 — tags dans l'éditeur */
+.recipe-tags-editor{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.recipe-tags-editor>label{font-size:15px;color:#62535b}
+.recipe-tags-help{font-size:12px;color:#827780;margin:0}
+.recipe-tags-chips{display:flex;flex-wrap:wrap;gap:7px}
+.recipe-tag-chip{border:1px solid #e4d7de;border-radius:20px;padding:7px 12px;background:#fff;color:#805b70;font:inherit;font-size:13px;box-shadow:none}
+.recipe-tag-chip.active{background:#805b70;color:#fff;border-color:#805b70}
+.recipe-tags-custom{display:flex;gap:8px;align-items:center}
+.recipe-tags-custom input{min-width:0;flex:1;border:1px solid #e4d7de;border-radius:10px;padding:10px 12px;font:inherit;font-size:14px}
+.recipe-tags-custom button{background:#efe3e7;color:#805b70;border:0;border-radius:10px;padding:10px 12px;font:inherit;font-size:13px}
