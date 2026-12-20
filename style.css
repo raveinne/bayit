@@ -324,3 +324,9 @@ dialog.bayit-variant-create-dialog .notes-dialog-actions button[data-create]{bac
 /* TEST42 — confirmation de suppression des variantes, sans dialogue Android */
 .bayit-variant-delete-message{font-size:14px;line-height:1.55;color:#685d64;margin:4px 0 12px}
 dialog.bayit-variant-delete-dialog .notes-dialog-actions button[data-delete]{background:#805b70!important;color:#fff!important;border-color:#805b70!important}
+
+/* TEST43 — suppression compacte, sans bouton géant et sans « null » */
+.recipe-variant-trash{display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 34px;width:34px;height:34px;padding:0!important;border:1px solid #f0d4db!important;border-radius:10px!important;background:#f8e9ed!important;color:#a34759!important;box-shadow:none!important;align-self:center;cursor:pointer}
+.recipe-variant-trash svg{display:block}
+.recipe-variant-trash:focus-visible{outline:2px solid #805b70;outline-offset:2px}
+.recipe-variant-name{margin-top:0}
