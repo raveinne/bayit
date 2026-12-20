@@ -168,3 +168,12 @@ h1,.page-title,.detail h1{font-size:22px}
 .notes-dialog-actions{display:flex;justify-content:flex-end;gap:10px}
 .notes-dialog-actions button{min-height:43px;padding:0 16px}
 .personal-notes .note-status:empty{display:none}
+
+/* TEST24 : boutons de la fenêtre Mes notes, alignés sur le site original */
+.notes-dialog{width:min(92vw,460px);border-radius:20px}
+.notes-dialog-inner{padding:24px}
+.notes-dialog-actions{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-top:8px}
+.notes-dialog-actions button{appearance:none;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 17px;border-radius:10px;font:inherit;font-size:15px;font-weight:400;line-height:1.2;box-shadow:none;letter-spacing:normal;cursor:pointer;width:auto}
+.notes-dialog-actions #notes-cancel{background:#fff!important;border:1px solid #e6e1e3!important;color:#45353d!important}
+.notes-dialog-actions #notes-save{background:#805b70!important;border:1px solid #805b70!important;color:#fff!important}
+.notes-dialog-actions button:focus-visible{outline:2px solid #805b70;outline-offset:3px}
