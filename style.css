@@ -195,3 +195,6 @@ h1,.page-title,.detail h1{font-size:22px}
 /* TEST30 — page, catégorie, quantité de référence */
 .recipe-edit-grid select{width:100%;min-width:0;box-sizing:border-box;border:1px solid #e3dce0;border-radius:12px;padding:12px;background:#fff;color:#45353d;font:inherit;font-size:15px}
 .recipe-edit-grid label{min-width:0}
+
+.recipe-create-category{display:block;width:100%;margin-top:7px;text-align:left;background:#eadbda;color:#805b70;border:0;border-radius:10px;padding:11px 13px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.recipe-create-category:hover{background:#e2d0d2}
