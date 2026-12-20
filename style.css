@@ -301,3 +301,10 @@ dialog.bayit-category-picker .notes-dialog-actions button:focus-visible{outline:
 .recipe-variant-name input{display:block;width:100%;box-sizing:border-box;margin-top:5px;border:1px solid #e5d7de;border-radius:10px;padding:11px;font:inherit}
 #recipe-variant-remove{align-self:flex-start;background:#fff2f3;border:1px solid #ebcbd1;border-radius:9px;padding:9px 12px;color:#a34759;font:inherit;font-size:13px;box-shadow:none}
 .recipe-variant-hint{margin:0;font-size:12px;line-height:1.45;color:#827780}
+
+/* TEST40 : variantes compactes, comme Bayit original */
+.recipe-variant-editor{gap:10px;margin:12px 0 4px}
+.recipe-variant-tabs{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.recipe-variant-tab{padding:9px 14px;border-radius:22px;font-size:14px}
+.recipe-variant-add{display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 36px;width:36px;height:36px;min-width:36px;min-height:36px;padding:0!important;border:0!important;border-radius:10px!important;background:#eadbda!important;color:#805b70!important;font-size:23px!important;line-height:1!important;box-shadow:none!important;align-self:center!important}
+.recipe-variant-hint{display:none!important}
