@@ -177,3 +177,5 @@ h1,.page-title,.detail h1{font-size:22px}
 .notes-dialog-actions #notes-cancel{background:#fff!important;border:1px solid #e6e1e3!important;color:#45353d!important}
 .notes-dialog-actions #notes-save{background:#805b70!important;border:1px solid #805b70!important;color:#fff!important}
 .notes-dialog-actions button:focus-visible{outline:2px solid #805b70;outline-offset:3px}
+
+.recipe-edit-dialog label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#62535b}.recipe-edit-dialog input{box-sizing:border-box;width:100%;border:1px solid #e3dce0;border-radius:10px;padding:11px 12px;font:inherit;font-size:15px;color:#45353d;background:#fff}.recipe-edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.recipe-edit-hint{font-size:12px;line-height:1.45;color:#80727b;margin:0}.recipe-edit-status{font-size:12px;color:#805b70;margin:0 0 12px}.recipe-edit-dialog .notes-dialog-actions #recipe-cancel{background:#fff;border:1px solid #e6e1e3;color:#45353d}.recipe-edit-dialog .notes-dialog-actions #recipe-save{background:#805b70;border:1px solid #805b70;color:#fff}
