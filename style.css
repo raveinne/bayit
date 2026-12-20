@@ -133,3 +133,11 @@ h1,.page-title,.detail h1{font-size:22px}
 .bayit-drawer .drawer-sub{background:transparent!important;border-radius:12px;min-height:38px}
 .bayit-drawer .drawer-sub:active{background:#e9dad8!important}
 @media(max-width:600px){main{font-size:14px}.page-title{font-size:22px}.check-row{font-size:14px}}
+
+/* TEST19 — sélection de la galerie courante et notes compactes */
+.bayit-drawer .drawer-sub.selected,
+.bayit-drawer .drawer-sub[aria-current="page"]{background:#e9dada!important;color:#493743;font-weight:500}
+.personal-notes.no-notes{padding:14px 18px 16px;margin-bottom:38px;min-height:0}
+.personal-notes.no-notes h2{margin-bottom:7px;font-size:16px}
+.personal-notes.no-notes .empty{margin:0;font-size:13px;line-height:1.45;color:#786b71}
+.personal-notes.no-notes .notes-edit{top:12px;right:16px;font-size:19px}
