@@ -251,7 +251,7 @@ function editRecipe(){
      const modal=document.createElement('dialog');modal.className='notes-dialog bayit-tag-dialog';
      modal.innerHTML='<div class="notes-dialog-inner"><h2>Supprimer un tag</h2><p>Choisis le tag personnalisé à supprimer de cette liste.</p><div class="tag-delete-list"></div><div class="notes-dialog-actions"><button type="button" data-close>Annuler</button></div></div>';
      document.body.append(modal);const close=()=>{modal.close();modal.remove();};modal.querySelector('[data-close]').onclick=close;
-     for(const name of custom[group]){const btn=document.createElement('button');btn.type='button';btn.className='tag-delete-option';btn.textContent='Supprimer « '+name+' »';btn.onclick=()=>{if(!confirm('Supprimer le tag « '+name+' » de cette liste ?'))return;const store=customStore();store[group]=(store[group]||[]).filter(t=>t!==name);writeLocal('recipe-custom-tags',store);selectedTags.delete(name);close();drawTags();};modal.querySelector('.tag-delete-list').append(btn);}
+     for(const name of custom[group]){const btn=document.createElement('button');btn.type='button';btn.className='tag-delete-option';btn.innerHTML='<span aria-hidden="true">🗑</span><span>Supprimer « '+html(name)+' »</span>';btn.setAttribute('aria-label','Supprimer le tag '+name);btn.onclick=()=>{if(!confirm('Supprimer le tag « '+name+' » de cette liste ?'))return;const store=customStore();store[group]=(store[group]||[]).filter(t=>t!==name);writeLocal('recipe-custom-tags',store);selectedTags.delete(name);close();drawTags();};modal.querySelector('.tag-delete-list').append(btn);}
      modal.addEventListener('cancel',()=>modal.remove());modal.showModal();
     };row.append(trash);
    }
