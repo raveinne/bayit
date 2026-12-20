@@ -160,3 +160,11 @@ if('serviceWorker' in navigator){
     check();
   }).catch(()=>{$('sw-status').textContent='Installation indisponible.';});
 }
+// TEST21 — Export explicite, sans écriture sur le fichier Google.
+$('backup-export').onclick=()=>{
+ if(!rows.length&&!galleries.length){status('Aucune donnée chargée : connecte Google et actualise avant de sauvegarder.','error');return;}
+ let sheet='';try{sheet=JSON.parse(localStorage.getItem(storageKey)||'{}').sheet||'';}catch(_){}
+ const payload={format:'bayit-pwa-backup',version:1,exportedAt:new Date().toISOString(),sheetId:sheet,source:token?'google-sync-or-cache':'offline-cache',pages:rows,galleries};
+ const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Bayit_sauvegarde_'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);status('Sauvegarde téléchargée. Conserve le fichier dans un endroit sûr.');
+};
