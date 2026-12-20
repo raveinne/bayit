@@ -179,3 +179,7 @@ h1,.page-title,.detail h1{font-size:22px}
 .notes-dialog-actions button:focus-visible{outline:2px solid #805b70;outline-offset:3px}
 
 .recipe-edit-dialog label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#62535b}.recipe-edit-dialog input{box-sizing:border-box;width:100%;border:1px solid #e3dce0;border-radius:10px;padding:11px 12px;font:inherit;font-size:15px;color:#45353d;background:#fff}.recipe-edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.recipe-edit-hint{font-size:12px;line-height:1.45;color:#80727b;margin:0}.recipe-edit-status{font-size:12px;color:#805b70;margin:0 0 12px}.recipe-edit-dialog .notes-dialog-actions #recipe-cancel{background:#fff;border:1px solid #e6e1e3;color:#45353d}.recipe-edit-dialog .notes-dialog-actions #recipe-save{background:#805b70;border:1px solid #805b70;color:#fff}
+
+/* TEST27 — sélecteur Difficulté comme dans Bayit original */
+.notes-dialog-inner label select[name="difficulty"]{display:block;width:100%;min-height:49px;box-sizing:border-box;padding:11px 42px 11px 13px;border:1px solid #e4dfe1;border-radius:12px;background:#fff;color:#45353d;font:inherit;font-size:15px;cursor:pointer;appearance:auto}
+.notes-dialog-inner label select[name="difficulty"]:focus{outline:2px solid #805b70;outline-offset:1px}
