@@ -62,8 +62,26 @@ const noteSaveTimers=new Map();
 function noteDrafts(){return readLocal('notes-drafts',{});}
 function notesCurrent(r){const drafts=noteDrafts();return Object.prototype.hasOwnProperty.call(drafts,r.id)?drafts[r.id].text:notesOf(r);}
 function noteFeedback(message,kind=''){const e=document.querySelector('[data-note-status]');if(e){e.textContent=message;e.dataset.kind=kind;}}
-function openNotesEditor(){const id=route.slice(7),r=page(id);if(!r)return;const section=document.querySelector('.personal-notes');if(!section)return;const existing=section.querySelector('textarea');if(existing){existing.focus();return;}const ta=document.createElement('textarea');ta.className='notes-textarea';ta.value=notesCurrent(r);ta.setAttribute('aria-label','Mes notes');const current=section.querySelector('.note-content,.empty');if(current)current.replaceWith(ta);const hint=document.createElement('p');hint.dataset.noteStatus='';hint.className='note-status';hint.textContent='Enregistrement automatique';section.append(hint);ta.focus();ta.addEventListener('input',()=>{const drafts=noteDrafts();if(!drafts[id])drafts[id]={base:notesOf(r),text:ta.value};else drafts[id].text=ta.value;writeLocal('notes-drafts',drafts);noteFeedback('Enregistrement local…');clearTimeout(noteSaveTimers.get(id));noteSaveTimers.set(id,setTimeout(()=>syncNote(id),850));});ta.addEventListener('blur',()=>{clearTimeout(noteSaveTimers.get(id));syncNote(id);});}
-async function syncNote(id){const r=page(id),draft=noteDrafts()[id];if(!r||!draft)return;if(!token||Date.now()+30000>=expires){noteFeedback('Conservé sur cet appareil · synchronisation en attente');return;}const cfg=JSON.parse(localStorage.getItem(storageKey)||'{}');if(!cfg.sheet){noteFeedback('Configuration Google manquante');return;}
+function openNotesEditor(){
+ const id=route.slice(7),r=page(id);if(!r)return;
+ document.querySelector('#notes-dialog')?.remove();
+ const dialog=document.createElement('dialog');dialog.id='notes-dialog';dialog.className='notes-dialog';
+ dialog.innerHTML='<form method="dialog" class="notes-dialog-inner"><h2>Mes notes</h2><textarea id="notes-dialog-text" aria-label="Mes notes"></textarea><p class="note-status" id="notes-dialog-status" role="status"></p><div class="notes-dialog-actions"><button type="button" class="secondary" id="notes-cancel">Annuler</button><button type="button" id="notes-save">Enregistrer</button></div></form>';
+ document.body.append(dialog);
+ const ta=dialog.querySelector('textarea');ta.value=notesCurrent(r);
+ const initial=ta.value;
+ const save=async()=>{
+  const drafts=noteDrafts();
+  if(ta.value!==initial){drafts[id]={base:drafts[id]?.base??notesOf(r),text:ta.value};writeLocal('notes-drafts',drafts);}
+  dialog.close();dialog.remove();render();
+  if(ta.value!==initial)await syncNote(id);
+ };
+ dialog.querySelector('#notes-save').onclick=save;
+ dialog.querySelector('#notes-cancel').onclick=()=>{dialog.close();dialog.remove();};
+ dialog.addEventListener('cancel',()=>dialog.remove());
+ dialog.showModal();ta.focus();
+}
+async function syncNote(id){const r=page(id),draft=noteDrafts()[id];if(!r||!draft)return;if(!token||Date.now()+30000>=expires){noteFeedback('Note enregistrée localement · reconnecte Google pour synchroniser');return;}const cfg=JSON.parse(localStorage.getItem(storageKey)||'{}');if(!cfg.sheet){noteFeedback('Configuration Google manquante');return;}
 try{
  noteFeedback('Synchronisation…');
  const base='https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(cfg.sheet)+'/values/';
@@ -85,7 +103,7 @@ try{
  const drafts=noteDrafts();if(drafts[id]?.text===draft.text){delete drafts[id];writeLocal('notes-drafts',drafts);}
  cacheCurrent(cfg.sheet);
  noteFeedback('Synchronisé ✓','success');
-}catch(e){noteFeedback('Conservé sur cet appareil · '+e.message,'error');}
+}catch(e){noteFeedback('Note enregistrée localement · synchronisation échouée : '+e.message,'error');}
 }
 function notesOf(r){const d=r.recipe||{};const raw=d.personalNotes??d.notes??d.myNotes??null;if(typeof raw==='string')return raw;if(Array.isArray(raw))return raw.map(x=>typeof x==='string'?x:x?.text||x?.content||'').filter(Boolean).join('\n');if(raw&&typeof raw==='object')return String(raw.text??raw.content??raw.note??'');return '';}
 function detailStateKey(id){return id+':'+(variants.get(id)||'base');}
@@ -96,7 +114,7 @@ $('content').innerHTML=`<article class="detail"><div class="detail-cover"><div c
 ${[['ingredients','Ingrédients'],['steps',food?'Préparation':'Étapes']].map(([key,title])=>`<section class="detail-section"><div class="section-heading"><h2>${title}</h2>${key==='ingredients'&&info?`<div class="amount-picker"><button data-amount="minus" type="button" aria-label="Diminuer">−</button><span>${html(amount)} ${html(info.label)}</span><button data-amount="plus" type="button" aria-label="Augmenter">+</button></div>`:''}</div>${listLines(d[key]).map((line,i)=>`<label class="check-row"><input type="checkbox" data-check="${key}-${i}"><span>${html(key==='ingredients'?scaledLine(line,ratio):line)}</span></label>`).join('')||'<p class="empty">Aucune information.</p>'}</section>`).join('')}
 ${[['usage','Utilisation'],['precautions','Précautions'],['storage','Conservation']].filter(([key])=>d[key]).map(([key,title])=>`<section class="detail-section"><h2>${title}</h2><p>${html(d[key])}</p></section>`).join('')}
 <div class="progress-block"><div class="progress-head"><span>Progression</span><div><span data-progress-number>0 %</span><button data-reset-checks class="progress-reset" type="button" aria-label="Réinitialiser les coches" title="Réinitialiser les coches">↶</button></div></div><div class="progress-track"><div data-progress-bar></div></div></div>
-<section class="personal-notes ${notesCurrent(r).trim()?'has-notes':'no-notes'}"><h2><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="15" height="18" rx="2"/><path d="M9 3v18M2 7h6M2 12h6M2 17h6M12 9h5M12 13h5"/></svg> Mes notes</h2><button class="notes-edit" type="button" data-edit-notes aria-label="Modifier mes notes" title="Modifier mes notes">✎</button>${notesCurrent(r)?`<p class="note-content">${html(notesCurrent(r))}</p>`:'<p class="empty">Aucune note.</p>'}</section><button class="floating-edit" data-edit-original type="button" aria-label="Modifier la recette" title="Modifier la recette"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 20 4.7-1 10.6-10.6a2.1 2.1 0 0 0-3-3L5.7 16 4 20Z"/><path d="m14.7 7.1 3 3"/></svg></button></article>`;}
+<section class="personal-notes ${notesCurrent(r).trim()?'has-notes':'no-notes'}"><h2><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="15" height="18" rx="2"/><path d="M9 3v18M2 7h6M2 12h6M2 17h6M12 9h5M12 13h5"/></svg> Mes notes</h2><button class="notes-edit" type="button" data-edit-notes aria-label="Modifier mes notes" title="Modifier mes notes">✎</button>${notesCurrent(r)?`<p class="note-content">${html(notesCurrent(r))}</p>`:'<p class="empty">Aucune note.</p>'}<p class="note-status" data-note-status role="status"></p></section><button class="floating-edit" data-edit-notes type="button" aria-label="Modifier mes notes" title="Modifier mes notes"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 20 4.7-1 10.6-10.6a2.1 2.1 0 0 0-3-3L5.7 16 4 20Z"/><path d="m14.7 7.1 3 3"/></svg></button></article>`;}
 
 function renderSearch(){const q=search.trim().toLocaleLowerCase('fr');const items=rows.filter(r=>r.recipe&&(!q||r.title.toLocaleLowerCase('fr').includes(q)));$('content').innerHTML='<div class="search-results">'+(q?`<p class="search-count">${items.length} recette${items.length>1?'s':''}</p>`:'')+`<div class="grid">${items.map(card).join('')||'<p class="empty">Aucune recette trouvée.</p>'}</div></div>`;}
 function renderFavorites(){const ids=favoriteIds();const items=rows.filter(r=>r.recipe&&ids.includes(r.id));$('content').innerHTML='<h1>Favoris</h1>'+(items.length?`<div class="grid">${items.map(card).join('')}</div>`:'<p class="empty">Aucune recette favorite sur cet appareil.</p>');}
