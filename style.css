@@ -103,3 +103,33 @@ main{max-width:982px;padding:20px 16px 110px}h1{font-size:23px;font-weight:700}h
 .bayit-drawer .drawer-group-toggle.selected{background:#805b70;color:white}.bayit-drawer .drawer-group-toggle.selected svg{stroke:white}
 .bayit-drawer .drawer-shortcuts button.selected{background:#805b70;color:white}.bayit-drawer .drawer-shortcuts button.selected svg{stroke:white}
 button{-webkit-tap-highlight-color:transparent}button:focus:not(:focus-visible){outline:none!important}button:focus-visible{outline:2px solid #805b70!important;outline-offset:2px!important}
+
+/* TEST18 : ajustements fidèles à Bayit */
+:root{--text:#493743}
+body{font-size:14px}
+h1,.page-title,.detail h1{font-size:22px}
+.category-head{font-size:16px}
+.category-head small{font-size:12px;display:inline-flex;align-items:center;gap:8px}
+.category-head small::after{content:'';width:8px;height:8px;border-right:1.8px solid currentColor;border-bottom:1.8px solid currentColor;transform:rotate(45deg);display:inline-block;margin-left:4px}
+.category-head small{font-size:0}
+.category-head small::first-letter{font-size:12px}
+.category-head small{font-size:12px}
+.category-head small::after{transform:rotate(45deg)}
+.category-section:has(.grid:not([hidden])) .category-head small::after{transform:rotate(225deg)}
+.category-head small{white-space:nowrap}
+.category-head small{color:#665b62}
+.chip{font-size:13px;min-height:36px;padding:6px 12px}
+.check-row{font-size:14px}
+.detail-section h2{font-size:17px}
+.meta span,.detail-tags,.page-card-content{font-size:13px}
+.brand,.brand *{-webkit-tap-highlight-color:transparent!important;outline:none!important}
+.brand:focus,.brand:focus-visible{outline:none!important}
+#search-box{padding:0 0 15px;margin:0}
+#search-box label{display:none}
+#search-box input{width:100%;border:1px solid #e6d9d9;border-radius:12px;background:#fff;padding:11px 13px;font:inherit;font-size:15px;outline:none}
+#search-box input:focus{border-color:#805b70;box-shadow:0 0 0 2px #805b7020}
+.search-results .grid{margin-top:16px}
+.search-count{color:#7b7077;font-size:13px}
+.bayit-drawer .drawer-sub{background:transparent!important;border-radius:12px;min-height:38px}
+.bayit-drawer .drawer-sub:active{background:#e9dad8!important}
+@media(max-width:600px){main{font-size:14px}.page-title{font-size:22px}.check-row{font-size:14px}}
