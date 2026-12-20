@@ -320,3 +320,7 @@ dialog.bayit-variant-create-dialog{width:min(92vw,420px);border:0;border-radius:
 dialog.bayit-variant-create-dialog .notes-dialog-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:12px}
 dialog.bayit-variant-create-dialog .notes-dialog-actions button{appearance:none!important;-webkit-appearance:none!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:43px!important;width:auto!important;min-width:94px!important;padding:10px 17px!important;border-radius:11px!important;border:1px solid #e6dfe2!important;background:#fff!important;color:#493743!important;box-shadow:none!important;text-shadow:none!important;font:inherit!important;font-size:15px!important;line-height:1.2!important}
 dialog.bayit-variant-create-dialog .notes-dialog-actions button[data-create]{background:#805b70!important;color:white!important;border-color:#805b70!important}
+
+/* TEST42 — confirmation de suppression des variantes, sans dialogue Android */
+.bayit-variant-delete-message{font-size:14px;line-height:1.55;color:#685d64;margin:4px 0 12px}
+dialog.bayit-variant-delete-dialog .notes-dialog-actions button[data-delete]{background:#805b70!important;color:#fff!important;border-color:#805b70!important}

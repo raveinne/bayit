@@ -315,9 +315,23 @@ function editRecipe(){
   modal.querySelector('[data-cancel]').focus({preventScroll:true});
  };
  dialog.querySelector('#recipe-variant-remove').onclick=()=>{
-  if(!activeVariant||!confirm('Supprimer cette variante ?'))return;
-  const index=variantItems.findIndex(v=>v.id===activeVariant);if(index>=0)variantItems.splice(index,1);
-  activeVariant='';showVariant('');
+  if(!activeVariant)return;
+  const chosen=variantItems.find(v=>v.id===activeVariant);if(!chosen)return;
+  document.querySelector('#bayit-variant-delete-dialog')?.remove();
+  const modal=document.createElement('dialog');
+  modal.id='bayit-variant-delete-dialog';modal.className='notes-dialog bayit-variant-create-dialog bayit-variant-delete-dialog';
+  modal.innerHTML='<form method="dialog" class="notes-dialog-inner"><h2>Supprimer la variante ?</h2><p class="bayit-variant-delete-message"></p><div class="notes-dialog-actions"><button type="button" data-cancel>Annuler</button><button type="button" data-delete>Supprimer</button></div></form>';
+  modal.querySelector('.bayit-variant-delete-message').textContent='La variante « '+chosen.name+' » et ses ingrédients et étapes seront retirés de cette recette. La suppression sera prise en compte lors de l’enregistrement de la recette.';
+  document.body.append(modal);
+  const close=()=>{modal.close();modal.remove();};
+  modal.querySelector('[data-cancel]').onclick=close;
+  modal.addEventListener('cancel',()=>modal.remove());
+  modal.querySelector('[data-delete]').onclick=()=>{
+   const index=variantItems.findIndex(v=>v.id===chosen.id);
+   if(index>=0)variantItems.splice(index,1);
+   close();activeVariant='';showVariant('');
+  };
+  modal.showModal();modal.querySelector('[data-cancel]').focus({preventScroll:true});
  };
 
  dialog.querySelector('#recipe-cancel').onclick=()=>{dialog.close();dialog.remove();};
