@@ -453,8 +453,8 @@ function editRecipe(){
   r.title=data.title;r.parent=data.root;r.gallery=data.gallery;applyRecipeQuantity(r.recipe,data);for(const key of ['prep','cook','difficulty']){if(data[key]===null||data[key]==='')delete r.recipe[key];else r.recipe[key]=data[key];}for(const key of ['ingredients','steps'])r.recipe[key]=Array.isArray(drafts[id].base.recipe[key])?data[key]:data[key].join('\n');r.recipe.tags=data.tags;r.recipe.variants=structuredClone(data.variants);
   try{await savePhoto();}catch(e){alert('La photo n’a pas pu être enregistrée : '+e.message);return;}
   cacheCurrent(JSON.parse(localStorage.getItem(storageKey)||'{}').sheet||'');
-  if(photoURL)URL.revokeObjectURL(photoURL);
-  dialog.close();dialog.remove();render();await syncRecipeEdit(id);
+  if(sourceURL)URL.revokeObjectURL(sourceURL);
+  dialog.close();dialog.remove();render();try{await syncRecipeEdit(id);}catch(e){console.warn("Synchronisation différée",e);recipeEditStatus("Modifications conservées sur cet appareil · synchronisation en attente");}
  };
  dialog.addEventListener('cancel',()=>dialog.remove());dialog.showModal();dialog.querySelector('h2').setAttribute('tabindex','-1');dialog.querySelector('h2').focus({preventScroll:true});
 }

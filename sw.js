@@ -1,6 +1,6 @@
 'use strict';
 // TEST13 : les fichiers de l'application sont actualisés en priorité depuis le réseau.
-const CACHE='bayit-prototype-v46-double-apercu';
+const CACHE='bayit-prototype-v47-double-apercu';
 const FILES=['./','./index.html','./style.css','./app.js','./style.css?v=46','./app.js?v=46','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./apple-touch-icon.png'];
 const PATHS=new Set(FILES.map(f=>new URL(f,self.registration.scope).href));
 self.addEventListener('install',event=>{
