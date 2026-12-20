@@ -287,3 +287,17 @@ dialog.bayit-category-picker .notes-dialog-actions button:focus-visible{outline:
 }
 .bayit-tag-dialog .tag-delete-option:focus-visible{outline:2px solid #a34f60!important;outline-offset:3px!important}
 .bayit-tag-dialog .tag-delete-option span:first-child{font-size:16px}
+
+/* TEST39 : variantes par recette */
+.recipe-variant-editor{display:flex;flex-direction:column;gap:10px;margin:12px 0 4px}
+.recipe-variant-editor h3{margin:0;color:#624757;font-size:16px}
+.recipe-variant-tabs{display:flex;gap:8px;flex-wrap:wrap}
+.recipe-variant-tab{background:#fff;color:#805b70;border:1px solid #e5d7de;border-radius:22px;padding:8px 13px;font:inherit;font-size:14px;box-shadow:none}
+.recipe-variant-tab.active{background:#805b70;color:#fff;border-color:#805b70}
+.recipe-variant-add{align-self:flex-start;border:0;border-radius:10px;background:#eee1e6;color:#805b70;padding:9px 13px;font:inherit;font-size:13px;box-shadow:none}
+.recipe-variant-name[hidden]{display:none}
+.recipe-variant-name{display:flex;flex-direction:column;gap:9px}
+.recipe-variant-name label{font-size:14px}
+.recipe-variant-name input{display:block;width:100%;box-sizing:border-box;margin-top:5px;border:1px solid #e5d7de;border-radius:10px;padding:11px;font:inherit}
+#recipe-variant-remove{align-self:flex-start;background:#fff2f3;border:1px solid #ebcbd1;border-radius:9px;padding:9px 12px;color:#a34759;font:inherit;font-size:13px;box-shadow:none}
+.recipe-variant-hint{margin:0;font-size:12px;line-height:1.45;color:#827780}
