@@ -46,12 +46,19 @@ function photoPlaceholder(r){return `<span class="bayit-photo-slot" data-local-p
 async function attachLocalPhotos(){
  for(const slot of document.querySelectorAll('[data-local-photo]')){
   const id=slot.dataset.localPhoto;
-  try{const blob=await dbGet('photos','local-'+id);if(!(blob instanceof Blob)||!slot.isConnected)continue;
-   const url=URL.createObjectURL(blob);slot.innerHTML='<img class="bayit-local-photo" alt="">';slot.firstElementChild.src=url;
-   slot.firstElementChild.onload=()=>URL.revokeObjectURL(url);
+  const mode=slot.closest('.detail-cover')?'cover':'gallery';
+  try{
+   const blob=await dbGet('photos',`local-${mode}-${id}`)||await dbGet('photos','local-'+id);
+   if(!(blob instanceof Blob)||!slot.isConnected)continue;
+   const url=URL.createObjectURL(blob);
+   const img=document.createElement('img');img.className='bayit-local-photo';img.alt='';
+   img.onload=()=>URL.revokeObjectURL(url);
+   img.onerror=()=>URL.revokeObjectURL(url);
+   img.src=url;slot.replaceChildren(img);
   }catch(e){console.warn('Photo locale',e);}
  }
 }
+
 function tags(r){return[...new Set([...(r.recipe?.tags||[]),...(r.recipe?.variants||[]).flatMap(v=>v.fields?.tags||[])])];}function tagClass(t){return /healthy|vég|vegan/i.test(t)?'green':/pessah|pessa'h/i.test(t)?'gold':/linge|halavi|’halavi/i.test(t)?'blue':'';}function card(r){return `<article class="page-card">${r.recipe?favoriteButton(r)+shareButton(r):''}<button class="page-open" data-open="${html(r.id)}"><div class="cover">${photoRef(r)?photoPlaceholder(r):`<img src="icon-192.png" alt="">`}</div><div class="page-card-content"><span>${html(r.title)}</span><span>›</span></div></button>${r.recipe&&tags(r).length?`<div class="card-tags">${tags(r).map(t=>`<span class="tag ${tagClass(t)}">${html(t)}</span>`).join('')}</div>`:''}</article>`;}
 function renderHome(){const roots=children('');const top=roots.filter(x=>!x.recipe);$('content').innerHTML=`<h1>Accueil</h1><div class="grid">${top.map(card).join('')}</div>`;}
 function renderCategory(id){const p=page(id),gs=galleries.filter(g=>g.parent===id),items=recipes(id);if(!p){$('content').innerHTML='<p class="empty">Cette page n’existe plus.</p>';return;}const q=search.toLocaleLowerCase('fr');const matches=r=>(!q||r.title.toLocaleLowerCase('fr').includes(q))&&[...filterTags].every(t=>tags(r).includes(t));const active=category;const availableTags=[...new Set(items.flatMap(tags))];$('content').innerHTML=`<div class="banner ${id==='menage'?'menage':''}">${photoRef(p)?photoPlaceholder(p):'<div class="cover-empty" aria-label="Couverture indisponible">◇</div>'}</div><h1 class="page-title">${html(p.title)}</h1><nav class="chips" aria-label="Catégories"><button class="chip ${!active?'active':''}" data-cat="">Tout</button>${gs.map(g=>`<button class="chip ${active===g.id?'active':''}" data-cat="${html(g.id)}">${html(g.title)}</button>`).join('')}</nav>${availableTags.length?`<div class="filter-area"><button class="filter-toggle" type="button" data-filter-toggle aria-expanded="${filtersOpen}"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="var(--bg)"/><circle cx="15" cy="12" r="2" fill="var(--bg)"/><circle cx="10" cy="17" r="2" fill="var(--bg)"/></svg> Filtrer${filterTags.size?` <small>(${filterTags.size})</small>`:''}</button><div class="filters" ${filtersOpen?'':'hidden'}>${availableTags.map(t=>`<button class="filter ${filterTags.has(t)?'active':''}" data-tag="${html(t)}">${html(t)}</button>`).join('')}</div></div>`:''}${gs.filter(g=>!active||active===g.id).map(g=>{const rs=items.filter(r=>r.gallery===g.id&&matches(r));return `<section class="category-section"><button class="category-head" data-fold="${html(g.id)}"><span>${html(g.title)}</span><small>${rs.length} recette${rs.length>1?'s':''}　</small></button><div class="grid" data-grid="${html(g.id)}" ${rs.length?'':'hidden'}>${rs.map(card).join('')}</div></section>`;}).join('')}${!gs.length?`<div class="grid">${items.filter(matches).map(card).join('')||'<p class="empty">Aucune recette.</p>'}</div>`:''}`;}
@@ -160,7 +167,7 @@ function editRecipe(){
  const id=route.startsWith('recipe:')?route.slice(7):'',r=page(id);if(!r?.recipe)return;
  document.querySelector('#recipe-edit-dialog')?.remove();
  const dialog=document.createElement('dialog');dialog.id='recipe-edit-dialog';dialog.className='notes-dialog recipe-edit-dialog';
- dialog.innerHTML=`<form method="dialog" class="notes-dialog-inner"><h2>Modifier la recette</h2><section class="recipe-photo-editor"><h3>Photo de la recette</h3><div class="recipe-photo-preview" id="recipe-photo-preview"><span>Choisir une photo</span></div><input id="recipe-photo-input" type="file" accept="image/*" hidden><div class="recipe-photo-actions"><button type="button" id="recipe-photo-pick">Importer une photo</button><button type="button" id="recipe-photo-remove" hidden>Retirer</button></div><label class="recipe-photo-zoom" id="recipe-photo-zoom-wrap" hidden>Zoom <input id="recipe-photo-zoom" type="range" min="1" max="3" step=".05" value="1"></label><p class="recipe-photo-hint">Déplace la photo avec le doigt pour ajuster le cadrage. La photo est enregistrée sur cet appareil uniquement, sans écraser celle de Google Drive.</p></section><label>Titre<input name="title" required maxlength="200"></label><div class="recipe-edit-grid"><label>Préparation (min)<input name="prep" inputmode="numeric" type="number" min="0" step="1"></label><label>Cuisson (min)<input name="cook" inputmode="numeric" type="number" min="0" step="1"></label></div><div class="recipe-edit-grid"><label>Page<select name="root" id="recipe-root"></select></label><label>Catégorie<select name="gallery" id="recipe-gallery"></select></label></div><div class="recipe-edit-grid"><label>Quantité de référence<input name="quantity" type="number" min="0.01" step="any" inputmode="decimal"></label><label>Unité<select name="unit"><option value="personnes">Personnes</option><option value="g">g</option><option value="kg">kg</option><option value="ml">ml</option><option value="l">L</option><option value="pieces">Pièces</option></select></label></div><label>Difficulté<select name="difficulty" aria-label="Difficulté"><option value="">—</option><option value="Facile">Facile</option><option value="Moyenne">Moyenne</option><option value="Difficile">Difficile</option></select></label><div class="recipe-tags-editor"><div id="recipe-tags-chips" class="recipe-tags-groups"></div></div><section class="recipe-variant-editor"><h3>Variantes</h3><div class="recipe-variant-tabs" id="recipe-variant-tabs"></div><button type="button" class="recipe-variant-add" id="recipe-variant-add" aria-label="Ajouter une variante" title="Ajouter une variante">+</button><div class="recipe-variant-name" id="recipe-variant-name-wrap" hidden><label>Nom de la variante<input type="text" id="recipe-variant-name" maxlength="80" placeholder="Ex. : Sans lait"></label></div></section><div class="recipe-edit-lines"><label for="recipe-ingredients">Ingrédients</label><textarea id="recipe-ingredients" class="recipe-edit-multiline" rows="8" placeholder="Un ingrédient par ligne"></textarea></div><div class="recipe-edit-lines"><label for="recipe-steps">Étapes</label><textarea id="recipe-steps" class="recipe-edit-multiline" rows="10" placeholder="Une étape par ligne"></textarea></div><p class="recipe-edit-hint">Les changements restent sur cet appareil en cas d’échec de synchronisation.</p><div class="notes-dialog-actions"><button type="button" id="recipe-cancel">Annuler</button><button type="button" id="recipe-save">Enregistrer</button></div></form>`;
+ dialog.innerHTML=`<form method="dialog" class="notes-dialog-inner"><h2>Modifier la recette</h2><section class="recipe-photo-editor"><h3>Photo de la recette</h3><div class="recipe-photo-actions"><button type="button" id="recipe-photo-pick">Importer une photo</button><button type="button" id="recipe-photo-remove" hidden>Retirer la photo locale</button></div><input id="recipe-photo-input" type="file" accept="image/*" hidden><div class="recipe-photo-crops"><div class="recipe-photo-crop" data-photo-mode="gallery"><h4>Image de galerie</h4><div class="recipe-photo-preview photo-preview-gallery" data-photo-preview="gallery"><span>Aperçu de la galerie</span></div><label class="recipe-photo-zoom">Zoom <output data-zoom-output="gallery">0 %</output><input type="range" data-photo-zoom="gallery" min="1" max="3" step=".01" value="1"></label><button type="button" class="photo-reset" data-photo-reset="gallery">Réinitialiser</button></div><div class="recipe-photo-crop" data-photo-mode="cover"><h4>Couverture de la fiche</h4><div class="recipe-photo-preview photo-preview-cover" data-photo-preview="cover"><span>Aperçu de la fiche</span></div><label class="recipe-photo-zoom">Zoom <output data-zoom-output="cover">0 %</output><input type="range" data-photo-zoom="cover" min="1" max="3" step=".01" value="1"></label><button type="button" class="photo-reset" data-photo-reset="cover">Réinitialiser</button></div></div><p class="recipe-photo-hint">Chaque cadrage est indépendant : fais glisser l’image et règle le zoom pour la galerie puis pour la fiche. Les photos restent sur cet appareil jusqu’à la mise en place de la synchronisation.</p></section><label>Titre<input name="title" required maxlength="200"></label><div class="recipe-edit-grid"><label>Préparation (min)<input name="prep" inputmode="numeric" type="number" min="0" step="1"></label><label>Cuisson (min)<input name="cook" inputmode="numeric" type="number" min="0" step="1"></label></div><div class="recipe-edit-grid"><label>Page<select name="root" id="recipe-root"></select></label><label>Catégorie<select name="gallery" id="recipe-gallery"></select></label></div><div class="recipe-edit-grid"><label>Quantité de référence<input name="quantity" type="number" min="0.01" step="any" inputmode="decimal"></label><label>Unité<select name="unit"><option value="personnes">Personnes</option><option value="g">g</option><option value="kg">kg</option><option value="ml">ml</option><option value="l">L</option><option value="pieces">Pièces</option></select></label></div><label>Difficulté<select name="difficulty" aria-label="Difficulté"><option value="">—</option><option value="Facile">Facile</option><option value="Moyenne">Moyenne</option><option value="Difficile">Difficile</option></select></label><div class="recipe-tags-editor"><div id="recipe-tags-chips" class="recipe-tags-groups"></div></div><section class="recipe-variant-editor"><h3>Variantes</h3><div class="recipe-variant-tabs" id="recipe-variant-tabs"></div><button type="button" class="recipe-variant-add" id="recipe-variant-add" aria-label="Ajouter une variante" title="Ajouter une variante">+</button><div class="recipe-variant-name" id="recipe-variant-name-wrap" hidden><label>Nom de la variante<input type="text" id="recipe-variant-name" maxlength="80" placeholder="Ex. : Sans lait"></label></div></section><div class="recipe-edit-lines"><label for="recipe-ingredients">Ingrédients</label><textarea id="recipe-ingredients" class="recipe-edit-multiline" rows="8" placeholder="Un ingrédient par ligne"></textarea></div><div class="recipe-edit-lines"><label for="recipe-steps">Étapes</label><textarea id="recipe-steps" class="recipe-edit-multiline" rows="10" placeholder="Une étape par ligne"></textarea></div><p class="recipe-edit-hint">Les changements restent sur cet appareil en cas d’échec de synchronisation.</p><div class="notes-dialog-actions"><button type="button" id="recipe-cancel">Annuler</button><button type="button" id="recipe-save">Enregistrer</button></div></form>`;
  document.body.append(dialog);
  const form=dialog.querySelector('form'),saved=recipeDrafts()[id];
  const current=saved?.data||{title:r.title,prep:r.recipe.prep,cook:r.recipe.cook,difficulty:r.recipe.difficulty};
@@ -353,40 +360,89 @@ function editRecipe(){
   modal.showModal();modal.querySelector('[data-cancel]').focus({preventScroll:true});
  }
 
- const photoInput=dialog.querySelector('#recipe-photo-input'),photoPreview=dialog.querySelector('#recipe-photo-preview'),photoZoom=dialog.querySelector('#recipe-photo-zoom');
- let photoBitmap=null,photoPosition={x:0,y:0},photoRemoved=false,photoChanged=false,photoURL=null;
- const photoImage=document.createElement('img');photoImage.alt='Aperçu de la photo';
- const redrawPhoto=()=>{if(!photoBitmap)return;photoPreview.replaceChildren(photoImage);photoImage.style.transform=`translate(${photoPosition.x}px,${photoPosition.y}px) scale(${photoZoom.value})`;};
+ const photoInput=dialog.querySelector('#recipe-photo-input');
+ const cropModes=['gallery','cover'];
+ const crops=Object.fromEntries(cropModes.map(mode=>[mode,{
+  frame:dialog.querySelector(`[data-photo-preview="${mode}"]`),
+  slider:dialog.querySelector(`[data-photo-zoom="${mode}"]`),
+  output:dialog.querySelector(`[data-zoom-output="${mode}"]`),
+  pos:{x:0,y:0},changed:false
+ }]));
+ let sourceImage=null,sourceURL=null,photoRemoved=false,photoChanged=false;
+ function redrawCrop(mode){
+  const c=crops[mode];c.output.textContent=Math.round((Number(c.slider.value)-1)*100)+' %';
+  if(!sourceImage)return;
+  const img=c.frame.querySelector('img')||document.createElement('img');
+  img.alt='Aperçu '+(mode==='gallery'?'galerie':'fiche');
+  if(img.src!==sourceImage.src)img.src=sourceImage.src;
+  const w=c.frame.clientWidth,h=c.frame.clientHeight;
+  const scale=Math.max(w/sourceImage.naturalWidth,h/sourceImage.naturalHeight)*Number(c.slider.value);
+  const dw=sourceImage.naturalWidth*scale,dh=sourceImage.naturalHeight*scale;
+  img.style.width=dw+'px';img.style.height=dh+'px';
+  img.style.left=((w-dw)/2+c.pos.x)+'px';img.style.top=((h-dh)/2+c.pos.y)+'px';
+  if(!img.isConnected)c.frame.replaceChildren(img);
+ }
+ function loadPhoto(url,markChanged){
+  const img=new Image();
+  img.onload=()=>{sourceImage=img;photoRemoved=false;photoChanged=markChanged;
+   for(const mode of cropModes){crops[mode].pos={x:0,y:0};crops[mode].slider.value='1';redrawCrop(mode);}
+   dialog.querySelector('#recipe-photo-remove').hidden=false;
+  };
+  img.onerror=()=>console.warn('Impossible de charger l’aperçu photo');
+  img.src=url;
+ }
  dialog.querySelector('#recipe-photo-pick').onclick=()=>photoInput.click();
  photoInput.onchange=()=>{
   const file=photoInput.files?.[0];if(!file)return;
   if(!file.type.startsWith('image/')||file.size>15*1024*1024){alert('Choisis une image de moins de 15 Mo.');return;}
-  if(photoURL)URL.revokeObjectURL(photoURL);photoURL=URL.createObjectURL(file);
-  photoImage.onload=()=>{photoBitmap=photoImage;photoPosition={x:0,y:0};photoZoom.value='1';redrawPhoto();};
-  photoImage.src=photoURL;photoRemoved=false;photoChanged=true;
-  dialog.querySelector('#recipe-photo-zoom-wrap').hidden=false;dialog.querySelector('#recipe-photo-remove').hidden=false;
+  if(sourceURL)URL.revokeObjectURL(sourceURL);
+  sourceURL=URL.createObjectURL(file);loadPhoto(sourceURL,true);
  };
- photoZoom.oninput=redrawPhoto;
- let touchStart=null;
- photoPreview.addEventListener('pointerdown',e=>{if(!photoBitmap)return;touchStart={x:e.clientX,y:e.clientY,ox:photoPosition.x,oy:photoPosition.y};photoPreview.setPointerCapture(e.pointerId);});
- photoPreview.addEventListener('pointermove',e=>{if(!touchStart)return;photoPosition={x:touchStart.ox+e.clientX-touchStart.x,y:touchStart.oy+e.clientY-touchStart.y};redrawPhoto();});
- photoPreview.addEventListener('pointerup',()=>touchStart=null);
- photoPreview.addEventListener('pointercancel',()=>touchStart=null);
- dialog.querySelector('#recipe-photo-remove').onclick=()=>{photoRemoved=true;photoChanged=true;photoBitmap=null;photoPreview.innerHTML='<span>Aucune photo locale</span>';dialog.querySelector('#recipe-photo-zoom-wrap').hidden=true;};
+ for(const mode of cropModes){
+  const c=crops[mode];let start=null;
+  c.slider.oninput=()=>{c.changed=true;photoChanged=true;redrawCrop(mode);};
+  dialog.querySelector(`[data-photo-reset="${mode}"]`).onclick=()=>{
+   c.pos={x:0,y:0};c.slider.value='1';c.changed=true;photoChanged=true;redrawCrop(mode);
+  };
+  c.frame.addEventListener('pointerdown',e=>{if(!sourceImage)return;start={x:e.clientX,y:e.clientY,ox:c.pos.x,oy:c.pos.y};c.frame.setPointerCapture(e.pointerId);});
+  c.frame.addEventListener('pointermove',e=>{if(!start)return;c.pos={x:start.ox+e.clientX-start.x,y:start.oy+e.clientY-start.y};c.changed=true;photoChanged=true;redrawCrop(mode);});
+  c.frame.addEventListener('pointerup',()=>start=null);
+  c.frame.addEventListener('pointercancel',()=>start=null);
+ }
+ dialog.querySelector('#recipe-photo-remove').onclick=()=>{
+  photoRemoved=true;photoChanged=true;sourceImage=null;
+  for(const mode of cropModes)crops[mode].frame.innerHTML='<span>Aucune photo locale</span>';
+  dialog.querySelector('#recipe-photo-remove').hidden=true;
+ };
+ async function deleteLocalPhoto(key){
+  const db=await dbOpen();
+  await new Promise((resolve,reject)=>{const tx=db.transaction('photos','readwrite');tx.objectStore('photos').delete(key);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});
+  db.close();
+ }
  const savePhoto=async()=>{
   if(!photoChanged)return;
-  if(photoRemoved){const db=await dbOpen();await new Promise((resolve,reject)=>{const tx=db.transaction('photos','readwrite');tx.objectStore('photos').delete('local-'+id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});db.close();return;}
-  if(!photoBitmap)return;
-  const canvas=document.createElement('canvas');canvas.width=900;canvas.height=675;
-  const ctx=canvas.getContext('2d');const w=photoImage.naturalWidth,h=photoImage.naturalHeight;
-  const zoom=Number(photoZoom.value),scale=Math.max(900/w,675/h)*zoom;
-  const dx=(900-w*scale)/2+photoPosition.x*900/Math.max(1,photoPreview.clientWidth);
-  const dy=(675-h*scale)/2+photoPosition.y*675/Math.max(1,photoPreview.clientHeight);
-  ctx.drawImage(photoImage,dx,dy,w*scale,h*scale);
-  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.84));
-  if(!blob)throw Error('Conversion photo impossible');
-  await dbPut('photos','local-'+id,blob);
+  if(photoRemoved){for(const key of [`local-gallery-${id}`,`local-cover-${id}`,`local-${id}`])await deleteLocalPhoto(key);return;}
+  if(!sourceImage)return;
+  for(const mode of cropModes){
+   const c=crops[mode],frame=c.frame,fw=frame.clientWidth,fh=frame.clientHeight;
+   const canvas=document.createElement('canvas');
+   canvas.width=mode==='gallery'?960:1200;
+   canvas.height=mode==='gallery'?540:Math.round(1200/(fw/fh));
+   const ctx=canvas.getContext('2d');
+   const scale=Math.max(fw/sourceImage.naturalWidth,fh/sourceImage.naturalHeight)*Number(c.slider.value);
+   const factor=canvas.width/fw;
+   ctx.drawImage(sourceImage,((fw-sourceImage.naturalWidth*scale)/2+c.pos.x)*factor,((fh-sourceImage.naturalHeight*scale)/2+c.pos.y)*factor,sourceImage.naturalWidth*scale*factor,sourceImage.naturalHeight*scale*factor);
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.86));
+   if(!blob)throw Error('Conversion photo impossible');
+   await dbPut('photos',`local-${mode}-${id}`,blob);
+  }
+  await deleteLocalPhoto(`local-${id}`);
  };
+ // Charger la dernière photo locale dans l’éditeur, si elle existe.
+ (async()=>{try{
+  const blob=await dbGet('photos',`local-gallery-${id}`)||await dbGet('photos',`local-${id}`);
+  if(blob instanceof Blob&&!sourceImage){sourceURL=URL.createObjectURL(blob);loadPhoto(sourceURL,false);}
+ }catch(_){}})();
   dialog.querySelector('#recipe-cancel').onclick=()=>{dialog.close();dialog.remove();};
  dialog.querySelector('#recipe-save').onclick=async()=>{
   const title=form.elements.title.value.trim();if(!title){form.elements.title.focus();return;}

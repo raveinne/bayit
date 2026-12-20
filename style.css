@@ -343,3 +343,17 @@ dialog.bayit-variant-delete-dialog .notes-dialog-actions button[data-delete]{bac
 .recipe-photo-hint{margin:0;font-size:12px;line-height:1.45;color:#8b7b82}
 .bayit-photo-slot{display:block;width:100%;height:100%}
 .bayit-photo-slot>.bayit-local-photo{width:100%;height:100%;object-fit:cover}
+
+/* TEST46 — deux aperçus avec cadrages indépendants */
+.recipe-photo-crops{display:flex;flex-direction:column;gap:22px}
+.recipe-photo-crop{display:flex;flex-direction:column;gap:10px}
+.recipe-photo-crop h4{font-size:15px;font-weight:500;margin:0;color:#493743}
+.recipe-photo-preview{max-height:none;display:block;position:relative;width:100%;overflow:hidden;border-radius:13px;background:#eee3e1;touch-action:none}
+.recipe-photo-preview.photo-preview-gallery{aspect-ratio:16/9}
+.recipe-photo-preview.photo-preview-cover{aspect-ratio:2.4/1}
+.recipe-photo-preview img{position:absolute;max-width:none;max-height:none;object-fit:fill;transform:none!important;pointer-events:none;user-select:none}
+.recipe-photo-preview>span{position:absolute;inset:0;display:grid;place-items:center;font-size:13px}
+.recipe-photo-zoom{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;font-weight:400}
+.recipe-photo-zoom output{margin-right:auto}
+.recipe-photo-zoom input{width:100%;flex-basis:100%}
+.recipe-photo-crop .photo-reset{align-self:flex-start;border:1px solid #e6dfe0;background:white;color:#493743;border-radius:10px;padding:8px 12px;font:inherit;font-size:13px;box-shadow:none}
