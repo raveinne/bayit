@@ -551,7 +551,21 @@ async function syncRecipeEdit(id){
   if(JSON.stringify(remoteRecipe.variants||[])!==JSON.stringify(b.recipe.variants||[])){recipeEditStatus('Conflit : variantes modifiées ailleurs · brouillon conservé');return false;}
   if(JSON.stringify(remoteRecipe.tags||[])!==JSON.stringify(b.recipe.tags||[])){recipeEditStatus('Conflit : tags modifiés ailleurs · brouillon conservé');return false;}
   if(!same(remote[1],b.parent)||!same(remote[5],b.gallery)||!same(remote[2],b.title)||!['prep','cook','difficulty'].every(k=>same(remoteRecipe[k],b.recipe[k]))||!['ingredients','steps'].every(k=>JSON.stringify(listLines(remoteRecipe[k]))===JSON.stringify(listLines(b.recipe[k])))){recipeEditStatus('Conflit : recette modifiée ailleurs · brouillon conservé');return false;}
-  const qtyKey=draft.data.quantityKey||'servings';if(!same(remoteRecipe[qtyKey],b.recipe[qtyKey])||!same(remoteRecipe.servingUnit,b.recipe.servingUnit)){recipeEditStatus('Conflit : quantité modifiée ailleurs · brouillon conservé');return false;}const next={...remoteRecipe};applyRecipeQuantity(next,draft.data);for(const k of ['prep','cook','difficulty']){const v=draft.data[k];if(v===null||v==='')delete next[k];else next[k]=v;}
+  const qtyKey=draft.data.quantityKey||'servings';
+  // TEST55 : une édition de photo ne doit pas déclencher un conflit sur une quantité absente.
+  // Contrôler la quantité distante seulement si l'utilisateur l'a réellement modifiée.
+  const normalizedQuantity=v=>v===null||v===undefined||v===''?null:(Number.isFinite(Number(v))?Number(v):String(v));
+  const originalQuantity=normalizedQuantity(b.recipe[qtyKey]);
+  const editedQuantity=normalizedQuantity(draft.data.quantity);
+  const originalUnit=String(b.recipe.servingUnit||'personnes');
+  const editedUnit=String(draft.data.unit||'personnes');
+  const quantityEdited=editedQuantity!==originalQuantity||editedUnit!==originalUnit;
+  if(quantityEdited&&(normalizedQuantity(remoteRecipe[qtyKey])!==originalQuantity||String(remoteRecipe.servingUnit||'personnes')!==originalUnit)){
+   recipeEditStatus('Conflit : quantité modifiée ailleurs · brouillon conservé');return false;
+  }
+  const next={...remoteRecipe};
+  if(quantityEdited)applyRecipeQuantity(next,draft.data);
+  for(const k of ['prep','cook','difficulty']){const v=draft.data[k];if(v===null||v==='')delete next[k];else next[k]=v;}
   for(const k of ['ingredients','steps'])if(draft.data[k])next[k]=Array.isArray(b.recipe[k])?draft.data[k]:draft.data[k].join('\n');if(draft.data.tags)next.tags=draft.data.tags;if(draft.data.variants)next.variants=draft.data.variants;
   const row=i+1;
   const body={valueInputOption:'RAW',data:[{range:'Pages!B'+row,values:[[draft.data.root||b.parent]]},{range:'Pages!C'+row,values:[[draft.data.title]]},{range:'Pages!F'+row,values:[[draft.data.gallery||b.gallery]]},{range:'Pages!G'+row,values:[[JSON.stringify(next)]]}]};
