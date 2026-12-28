@@ -603,3 +603,37 @@ async function verifyBayitPhotoFolder(){
  }catch(e){out.textContent='Vérification impossible : '+e.message+'. Aucune photo modifiée.';}
 }
 $('verify-drive-folder')?.addEventListener('click',verifyBayitPhotoFolder);
+
+// TEST49 : photo d'essai, uniquement sur action explicite, sans écriture dans Google Sheets.
+// Jeton Drive en écriture demandé séparément de la connexion de lecture habituelle.
+let bayitUploadBusy=false;
+async function bayitTestUploadPhoto(){
+ const out=$('drive-upload-result'),file=$('drive-test-file')?.files?.[0],button=$('drive-test-upload');
+ if(!out||bayitUploadBusy)return;
+ if(!token||Date.now()+30000>=expires){out.textContent='Connecte d’abord ton compte Google dans Paramètres.';return;}
+ if(!file){out.textContent='Choisis d’abord une photo.';return;}
+ if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024||!file.size){out.textContent='Choisis une image JPEG, PNG ou WebP de moins de 5 Mo.';return;}
+ if(!$('drive-test-confirm')?.checked){out.textContent='Coche la case pour autoriser cet envoi de test.';return;}
+ if(!window.google?.accounts?.oauth2){out.textContent='Connexion Google indisponible.';return;}
+ const cfg=JSON.parse(localStorage.getItem(storageKey)||'{}');
+ if(!cfg.client){out.textContent='Configuration Google introuvable.';return;}
+ bayitUploadBusy=true;button.disabled=true;out.textContent='Demande d’autorisation Google Drive…';
+ try{
+  const writeToken=await new Promise((resolve,reject)=>{
+   const client=google.accounts.oauth2.initTokenClient({client_id:cfg.client,scope:'https://www.googleapis.com/auth/drive',include_granted_scopes:false,callback:r=>{if(r.error||!r.access_token)reject(Error(r.error||'Autorisation refusée'));else resolve(r.access_token);},error_callback:e=>reject(Error(e?.type||'Fenêtre Google fermée'))});
+   client.requestAccessToken({prompt:'consent'});
+  });
+  out.textContent='Envoi de la photo de test vers BAYIT - Photos…';
+  const metadata={name:'Bayit - TEST49 - '+new Date().toISOString().replace(/[:.]/g,'-')+'.'+(file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg'),parents:[BAYIT_PHOTO_FOLDER_ID],description:'Photo de test TEST49. Non liée à une recette.'};
+  const boundary='bayit_test49_'+Math.random().toString(36).slice(2);
+  const body=new Blob(['--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(metadata)+'\r\n--'+boundary+'\r\nContent-Type: '+file.type+'\r\n\r\n',file,'\r\n--'+boundary+'--'],{type:'multipart/related; boundary='+boundary});
+  const response=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,parents,mimeType',{method:'POST',headers:{Authorization:'Bearer '+writeToken,'Content-Type':'multipart/related; boundary='+boundary},body,credentials:'omit'});
+  if(!response.ok){let detail='';try{const data=await response.json();detail=data.error?.message||'';}catch(_){}throw Error('Google Drive '+response.status+(detail?' : '+detail.slice(0,160):''));}
+  const saved=await response.json();
+  if(!saved.id||!saved.parents?.includes(BAYIT_PHOTO_FOLDER_ID))throw Error('Réponse Drive inattendue : vérifie le dossier avant de continuer.');
+  out.textContent='Photo de test envoyée avec succès : « '+saved.name+' ». Aucun lien avec les recettes, aucune image existante remplacée. Tu peux vérifier sa présence dans le dossier BAYIT - Photos.';
+  $('drive-test-confirm').checked=false;
+ }catch(e){out.textContent='Envoi non effectué ou non confirmé : '+e.message+'. Les recettes sont inchangées.';}
+ finally{bayitUploadBusy=false;button.disabled=false;}
+}
+$('drive-test-upload')?.addEventListener('click',bayitTestUploadPhoto);
