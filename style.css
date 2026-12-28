@@ -360,3 +360,6 @@ dialog.bayit-variant-delete-dialog .notes-dialog-actions button[data-delete]{bac
 
 /* TEST49 : envoi isolé d'une photo de test */
 .drive-upload-test{display:grid;gap:12px;margin-top:22px;padding-top:18px;border-top:1px solid #e6ddd8}.drive-upload-test>label{font-size:.94rem}.drive-upload-test input[type=file]{max-width:100%;font-size:.9rem}.drive-test-confirm{display:flex;align-items:flex-start;gap:10px;line-height:1.45}.drive-test-confirm input{flex:none;margin-top:4px}.drive-upload-test button{justify-self:start;max-width:100%}#drive-upload-result{overflow-wrap:anywhere;line-height:1.5}
+
+/* TEST52 : rétablir les messages de synchronisation masqués depuis les premières versions */
+#status.status{display:block!important;max-width:1180px;margin:0 auto 12px;padding:10px 12px;border-radius:10px;background:#f4eaf0;color:#493743;font-size:14px}#status.status:empty{display:none!important}#status.status.error{color:#963d48;background:#fff0f0}#reload:disabled{opacity:.6;cursor:wait}
