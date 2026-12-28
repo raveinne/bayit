@@ -42,13 +42,17 @@ function photoMarkup(value,alt=''){const ref=String(value||'').trim();if(!ref)re
 function applyPhoto(id,url){document.querySelectorAll('img[data-drive-id]').forEach(el=>{if(el.dataset.driveId===id){el.src=url;el.onload=()=>el.nextElementSibling?.remove();}});}
 function attachPhotos(){document.querySelectorAll('img[data-drive-id]').forEach(async img=>{const id=img.dataset.driveId,cached=imageCache.get(id);if(cached){if(cached.url)applyPhoto(id,cached.url);return;}imageCache.set(id,{pending:true});const epoch=imageEpoch;try{const local=await dbGet('photos',id);if(epoch!==imageEpoch)return;if(local instanceof Blob){const url=URL.createObjectURL(local);imageCache.set(id,{url});applyPhoto(id,url);return;}}catch(_){}if(!token||Date.now()+30000>=expires){imageCache.delete(id);return;}const ctrl=new AbortController();imageRequests.add(ctrl);try{const response=await fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(id)+'?alt=media',{headers:{Authorization:'Bearer '+token},credentials:'omit',cache:'no-store',signal:ctrl.signal});if(!response.ok)throw Error('Drive '+response.status);const blob=await response.blob();if(!blob.type.startsWith('image/')||blob.size>15*1024*1024)throw Error('Format image non pris en charge');if(epoch!==imageEpoch)return;const url=URL.createObjectURL(blob);imageCache.set(id,{url});applyPhoto(id,url);dbPut('photos',id,blob).catch(()=>{});}catch(e){if(epoch!==imageEpoch||e.name==='AbortError')return;imageCache.set(id,{error:true});console.warn('Photo Drive indisponible',id,e.message);}finally{imageRequests.delete(ctrl);}});}
 function page(id){return rows.find(r=>r.id===id)}function rootOf(r){let p=r,seen=new Set();while(p?.parent&&!seen.has(p.id)){seen.add(p.id);const parent=page(p.parent);if(!parent)break;p=parent;}return p?.id||'';}function rootKind(r){const root=rootOf(r);return root==='menage'?'menage':root==='cuisine'?'cuisine':root;}function children(id){return rows.filter(r=>r.parent===id).sort((a,b)=>a.order-b.order)}function recipes(id){return rows.filter(r=>r.recipe&&rootKind(r)===id).sort((a,b)=>a.order-b.order)}
-function photoPlaceholder(r){return `<span class="bayit-photo-slot" data-local-photo="${html(r.id)}">${photoMarkup(photoRef(r),r.title)}</span>`;}
+function photoPlaceholder(r){return `<span class="bayit-photo-slot" data-local-photo="${html(r.id)}">${photoMarkup(slotPhotoRef(r),r.title)}</span>`;}
+function slotPhotoRef(r){return (route==='recipe:'+r.id&&r.recipe?.bayitPwaCoverId)||photoRef(r);}
 async function attachLocalPhotos(){
  for(const slot of document.querySelectorAll('[data-local-photo]')){
   const id=slot.dataset.localPhoto;
   const mode=slot.closest('.detail-cover')?'cover':'gallery';
+  const cloudId=mode==='cover'?page(id)?.recipe?.bayitPwaCoverId:null;
+  if(cloudId&&driveId(cloudId)&&!slot.querySelector('img[data-drive-id]'))slot.innerHTML=photoMarkup(cloudId,page(id)?.title||'');
   try{
-   const blob=await dbGet('photos',`local-${mode}-${id}`)||await dbGet('photos','local-'+id);
+   const hasCloud=!!(mode==='cover'?page(id)?.recipe?.bayitPwaCoverId:driveId(page(id)?.image));
+   const blob=hasCloud?null:(await dbGet('photos',`local-${mode}-${id}`)||await dbGet('photos','local-'+id));
    if(!(blob instanceof Blob)||!slot.isConnected)continue;
    const url=URL.createObjectURL(blob);
    const img=document.createElement('img');img.className='bayit-local-photo';img.alt='';
@@ -167,7 +171,7 @@ function editRecipe(){
  const id=route.startsWith('recipe:')?route.slice(7):'',r=page(id);if(!r?.recipe)return;
  document.querySelector('#recipe-edit-dialog')?.remove();
  const dialog=document.createElement('dialog');dialog.id='recipe-edit-dialog';dialog.className='notes-dialog recipe-edit-dialog';
- dialog.innerHTML=`<form method="dialog" class="notes-dialog-inner"><h2>Modifier la recette</h2><section class="recipe-photo-editor"><h3>Photo de la recette</h3><div class="recipe-photo-actions"><button type="button" id="recipe-photo-pick">Importer une photo</button><button type="button" id="recipe-photo-remove" hidden>Retirer la photo locale</button></div><input id="recipe-photo-input" type="file" accept="image/*" hidden><div class="recipe-photo-crops"><div class="recipe-photo-crop" data-photo-mode="gallery"><h4>Image de galerie</h4><div class="recipe-photo-preview photo-preview-gallery" data-photo-preview="gallery"><span>Aperçu de la galerie</span></div><label class="recipe-photo-zoom">Zoom <output data-zoom-output="gallery">0 %</output><input type="range" data-photo-zoom="gallery" min="1" max="3" step=".01" value="1"></label><button type="button" class="photo-reset" data-photo-reset="gallery">Réinitialiser</button></div><div class="recipe-photo-crop" data-photo-mode="cover"><h4>Couverture de la fiche</h4><div class="recipe-photo-preview photo-preview-cover" data-photo-preview="cover"><span>Aperçu de la fiche</span></div><label class="recipe-photo-zoom">Zoom <output data-zoom-output="cover">0 %</output><input type="range" data-photo-zoom="cover" min="1" max="3" step=".01" value="1"></label><button type="button" class="photo-reset" data-photo-reset="cover">Réinitialiser</button></div></div><p class="recipe-photo-hint">Chaque cadrage est indépendant : fais glisser l’image et règle le zoom pour la galerie puis pour la fiche. Les photos restent sur cet appareil jusqu’à la mise en place de la synchronisation.</p></section><label>Titre<input name="title" required maxlength="200"></label><div class="recipe-edit-grid"><label>Préparation (min)<input name="prep" inputmode="numeric" type="number" min="0" step="1"></label><label>Cuisson (min)<input name="cook" inputmode="numeric" type="number" min="0" step="1"></label></div><div class="recipe-edit-grid"><label>Page<select name="root" id="recipe-root"></select></label><label>Catégorie<select name="gallery" id="recipe-gallery"></select></label></div><div class="recipe-edit-grid"><label>Quantité de référence<input name="quantity" type="number" min="0.01" step="any" inputmode="decimal"></label><label>Unité<select name="unit"><option value="personnes">Personnes</option><option value="g">g</option><option value="kg">kg</option><option value="ml">ml</option><option value="l">L</option><option value="pieces">Pièces</option></select></label></div><label>Difficulté<select name="difficulty" aria-label="Difficulté"><option value="">—</option><option value="Facile">Facile</option><option value="Moyenne">Moyenne</option><option value="Difficile">Difficile</option></select></label><div class="recipe-tags-editor"><div id="recipe-tags-chips" class="recipe-tags-groups"></div></div><section class="recipe-variant-editor"><h3>Variantes</h3><div class="recipe-variant-tabs" id="recipe-variant-tabs"></div><button type="button" class="recipe-variant-add" id="recipe-variant-add" aria-label="Ajouter une variante" title="Ajouter une variante">+</button><div class="recipe-variant-name" id="recipe-variant-name-wrap" hidden><label>Nom de la variante<input type="text" id="recipe-variant-name" maxlength="80" placeholder="Ex. : Sans lait"></label></div></section><div class="recipe-edit-lines"><label for="recipe-ingredients">Ingrédients</label><textarea id="recipe-ingredients" class="recipe-edit-multiline" rows="8" placeholder="Un ingrédient par ligne"></textarea></div><div class="recipe-edit-lines"><label for="recipe-steps">Étapes</label><textarea id="recipe-steps" class="recipe-edit-multiline" rows="10" placeholder="Une étape par ligne"></textarea></div><p class="recipe-edit-hint">Les changements restent sur cet appareil en cas d’échec de synchronisation.</p><div class="notes-dialog-actions"><button type="button" id="recipe-cancel">Annuler</button><button type="button" id="recipe-save">Enregistrer</button></div></form>`;
+ dialog.innerHTML=`<form method="dialog" class="notes-dialog-inner"><h2>Modifier la recette</h2><section class="recipe-photo-editor"><h3>Photo de la recette</h3><div class="recipe-photo-actions"><button type="button" id="recipe-photo-pick">Importer une photo</button><button type="button" id="recipe-photo-remove" hidden>Retirer la photo locale</button></div><input id="recipe-photo-input" type="file" accept="image/*" hidden><div class="recipe-photo-crops"><div class="recipe-photo-crop" data-photo-mode="gallery"><h4>Image de galerie</h4><div class="recipe-photo-preview photo-preview-gallery" data-photo-preview="gallery"><span>Aperçu de la galerie</span></div><label class="recipe-photo-zoom">Zoom <output data-zoom-output="gallery">0 %</output><input type="range" data-photo-zoom="gallery" min="1" max="3" step=".01" value="1"></label><button type="button" class="photo-reset" data-photo-reset="gallery">Réinitialiser</button></div><div class="recipe-photo-crop" data-photo-mode="cover"><h4>Couverture de la fiche</h4><div class="recipe-photo-preview photo-preview-cover" data-photo-preview="cover"><span>Aperçu de la fiche</span></div><label class="recipe-photo-zoom">Zoom <output data-zoom-output="cover">0 %</output><input type="range" data-photo-zoom="cover" min="1" max="3" step=".01" value="1"></label><button type="button" class="photo-reset" data-photo-reset="cover">Réinitialiser</button></div></div><button type="button" id="recipe-photo-sync" class="secondary">Synchroniser les deux photos sur Google Drive</button><p id="recipe-photo-sync-status" role="status" aria-live="polite"></p><p class="recipe-photo-hint">Chaque cadrage est indépendant : fais glisser l’image et règle le zoom pour la galerie puis pour la fiche. Enregistre d’abord tes cadrages, puis rouvre cette fiche pour synchroniser les photos. Une confirmation sera demandée avant tout remplacement.</p></section><label>Titre<input name="title" required maxlength="200"></label><div class="recipe-edit-grid"><label>Préparation (min)<input name="prep" inputmode="numeric" type="number" min="0" step="1"></label><label>Cuisson (min)<input name="cook" inputmode="numeric" type="number" min="0" step="1"></label></div><div class="recipe-edit-grid"><label>Page<select name="root" id="recipe-root"></select></label><label>Catégorie<select name="gallery" id="recipe-gallery"></select></label></div><div class="recipe-edit-grid"><label>Quantité de référence<input name="quantity" type="number" min="0.01" step="any" inputmode="decimal"></label><label>Unité<select name="unit"><option value="personnes">Personnes</option><option value="g">g</option><option value="kg">kg</option><option value="ml">ml</option><option value="l">L</option><option value="pieces">Pièces</option></select></label></div><label>Difficulté<select name="difficulty" aria-label="Difficulté"><option value="">—</option><option value="Facile">Facile</option><option value="Moyenne">Moyenne</option><option value="Difficile">Difficile</option></select></label><div class="recipe-tags-editor"><div id="recipe-tags-chips" class="recipe-tags-groups"></div></div><section class="recipe-variant-editor"><h3>Variantes</h3><div class="recipe-variant-tabs" id="recipe-variant-tabs"></div><button type="button" class="recipe-variant-add" id="recipe-variant-add" aria-label="Ajouter une variante" title="Ajouter une variante">+</button><div class="recipe-variant-name" id="recipe-variant-name-wrap" hidden><label>Nom de la variante<input type="text" id="recipe-variant-name" maxlength="80" placeholder="Ex. : Sans lait"></label></div></section><div class="recipe-edit-lines"><label for="recipe-ingredients">Ingrédients</label><textarea id="recipe-ingredients" class="recipe-edit-multiline" rows="8" placeholder="Un ingrédient par ligne"></textarea></div><div class="recipe-edit-lines"><label for="recipe-steps">Étapes</label><textarea id="recipe-steps" class="recipe-edit-multiline" rows="10" placeholder="Une étape par ligne"></textarea></div><p class="recipe-edit-hint">Les changements restent sur cet appareil en cas d’échec de synchronisation.</p><div class="notes-dialog-actions"><button type="button" id="recipe-cancel">Annuler</button><button type="button" id="recipe-save">Enregistrer</button></div></form>`;
  document.body.append(dialog);
  const form=dialog.querySelector('form'),saved=recipeDrafts()[id];
  const current=saved?.data||{title:r.title,prep:r.recipe.prep,cook:r.recipe.cook,difficulty:r.recipe.difficulty};
@@ -391,6 +395,24 @@ function editRecipe(){
   img.onerror=()=>console.warn('Impossible de charger l’aperçu photo');
   img.src=url;
  }
+ dialog.querySelector('#recipe-photo-sync').onclick=()=>{
+  const out=dialog.querySelector('#recipe-photo-sync-status'),btn=dialog.querySelector('#recipe-photo-sync');
+  if(!token||Date.now()+30000>=expires){out.textContent='Reconnecte ton compte Google dans Paramètres.';return;}
+  const existing=photoRef(r);
+  if(existing&&!window.confirm('Cette recette possède déjà une photo Drive. Remplacer sa référence par la nouvelle photo de galerie ? Les anciens fichiers Drive ne seront pas supprimés.')){out.textContent='Synchronisation annulée : photo existante conservée.';return;}
+  if(!window.confirm('Envoyer les deux cadrages locaux sur Drive et les associer à cette recette dans Google Sheets ?'))return;
+  const cfg=JSON.parse(localStorage.getItem(storageKey)||'{}');
+  if(!cfg.client||!cfg.sheet){out.textContent='Configuration Google incomplète.';return;}
+  if(!window.google?.accounts?.oauth2){out.textContent='Connexion Google indisponible.';return;}
+  btn.disabled=true;out.textContent='Autorisation Google Drive…';
+  const client=google.accounts.oauth2.initTokenClient({client_id:cfg.client,scope:'https://www.googleapis.com/auth/drive',include_granted_scopes:false,
+   callback:async response=>{if(response.error||!response.access_token){out.textContent='Autorisation refusée.';btn.disabled=false;return;}
+    try{await syncTwoRecipePhotos(id,response.access_token,cfg.sheet,out);}
+    catch(e){out.textContent='Synchronisation non terminée : '+e.message+' · Photos locales conservées.';}
+    finally{btn.disabled=false;}
+   },error_callback:e=>{out.textContent='Connexion interrompue : '+(e?.type||'fenêtre fermée');btn.disabled=false;}});
+  client.requestAccessToken({prompt:'consent'});
+ };
  dialog.querySelector('#recipe-photo-pick').onclick=()=>photoInput.click();
  photoInput.onchange=()=>{
   const file=photoInput.files?.[0];if(!file)return;
@@ -457,6 +479,44 @@ function editRecipe(){
   dialog.close();dialog.remove();render();try{await syncRecipeEdit(id);}catch(e){console.warn("Synchronisation différée",e);recipeEditStatus("Modifications conservées sur cet appareil · synchronisation en attente");}
  };
  dialog.addEventListener('cancel',()=>dialog.remove());dialog.showModal();dialog.querySelector('h2').setAttribute('tabindex','-1');dialog.querySelector('h2').focus({preventScroll:true});
+}
+async function uploadBayitRecipeBlob(blob,writeToken,name){
+ if(!(blob instanceof Blob)||!blob.size)throw Error('Cadrage local manquant');
+ const metadata={name,parents:[BAYIT_PHOTO_FOLDER_ID],description:'Bayit PWA TEST50 · photo de recette'};
+ const boundary='bayit50_'+Math.random().toString(36).slice(2);
+ const body=new Blob(['--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(metadata)+'\r\n--'+boundary+'\r\nContent-Type: image/jpeg\r\n\r\n',blob,'\r\n--'+boundary+'--'],{type:'multipart/related; boundary='+boundary});
+ const resp=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,parents',{method:'POST',headers:{Authorization:'Bearer '+writeToken,'Content-Type':'multipart/related; boundary='+boundary},body,credentials:'omit'});
+ if(!resp.ok)throw Error('Envoi Drive '+resp.status);
+ const saved=await resp.json();if(!saved.id||!saved.parents?.includes(BAYIT_PHOTO_FOLDER_ID))throw Error('Fichier Drive non confirmé');return saved.id;
+}
+async function syncTwoRecipePhotos(id,writeToken,sheet,out){
+ const gallery=await dbGet('photos','local-gallery-'+id),cover=await dbGet('photos','local-cover-'+id);
+ if(!(gallery instanceof Blob)||!(cover instanceof Blob))throw Error('Enregistre une nouvelle photo et ses deux cadrages avant de synchroniser.');
+ out.textContent='Vérification de la recette sur Google Sheets…';
+ const base='https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(sheet)+'/values/';
+ const resp=await fetch(base+encodeURIComponent('Pages!A:G'),{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+ if(!resp.ok)throw Error('Lecture Sheets '+resp.status);
+ const values=(await resp.json()).values||[];
+ const i=values.findIndex((v,j)=>j>0&&String(v[0]??'')===id);
+ if(i<0)throw Error('Recette introuvable sur Sheets');
+ const remote=values[i],r=page(id);
+ if(String(remote[3]||'')!==String(r?.image||''))throw Error('Photo modifiée ailleurs : actualise avant de réessayer');
+ let recipe;try{recipe=JSON.parse(remote[6]||'{}');}catch(_){throw Error('Données de recette illisibles');}
+ out.textContent='Envoi du cadrage galerie…';
+ const galleryId=await uploadBayitRecipeBlob(gallery,writeToken,'Bayit - galerie - '+id+'.jpg');
+ out.textContent='Envoi du cadrage couverture…';
+ const coverId=await uploadBayitRecipeBlob(cover,writeToken,'Bayit - couverture - '+id+'.jpg');
+ // Relire avant d’écrire pour réduire le risque d’écraser une modification distante.
+ const check=await fetch(base+encodeURIComponent('Pages!D'+(i+1)+':G'+(i+1)),{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+ if(!check.ok)throw Error('Relecture Sheets '+check.status);
+ const current=(await check.json()).values?.[0]||[];
+ if(String(current[0]||'')!==String(remote[3]||'')||String(current[3]||'')!==String(remote[6]||''))throw Error('Recette modifiée entre-temps. Fichiers Drive créés, mais aucune recette modifiée.');
+ const next={...recipe,bayitPwaCoverId:coverId};
+ out.textContent='Association des photos à la recette…';
+ const update=await fetch('https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(sheet)+'/values:batchUpdate',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({valueInputOption:'RAW',data:[{range:'Pages!D'+(i+1),values:[[galleryId]]},{range:'Pages!G'+(i+1),values:[[JSON.stringify(next)]]}]})});
+ if(!update.ok)throw Error('Écriture Sheets '+update.status);
+ r.image=galleryId;r.recipe.bayitPwaCoverId=coverId;await dbPut('photos',galleryId,gallery);await dbPut('photos',coverId,cover);cacheCurrent(sheet);clearPhotos();render();
+ out.textContent='';alert('Deux cadrages synchronisés ✓\nGalerie et couverture disponibles sur la PWA après actualisation. Bayit original utilise la photo de galerie.');
 }
 async function syncRecipeEdit(id){
  const draft=recipeDrafts()[id],r=page(id);if(!draft||!r)return;
