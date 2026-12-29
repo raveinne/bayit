@@ -428,3 +428,13 @@ html,body,body:has(.bayit-real-page),main:has(.bayit-real-page),#content:has(.ba
 .bayit-real-page .bayit-create-option span { color:#715965 !important; }
 .bayit-real-page .bayit-create-option:active { background:#e6d5dc !important; }
 .bayit-real-page .bayit-create-option:focus-visible { outline:2px solid #805b70;outline-offset:3px; }
+
+/* TEST65 — hiérarchie du formulaire, conforme aux pages Bayit */
+.recipe-edit-dialog .bayit-editor-section-heading{margin:24px 0 12px;padding-top:16px;border-top:1px solid #e6d9db}
+.recipe-edit-dialog .bayit-editor-section-heading h3{margin:0 0 5px;color:#614656;font-size:17px;font-weight:650}
+.recipe-edit-dialog .bayit-editor-section-heading p{margin:0;color:#86747c;font-size:13px;line-height:1.5}
+.recipe-edit-dialog .recipe-edit-lines{margin-top:14px}
+.recipe-edit-dialog .recipe-edit-grid{margin:12px 0}
+.recipe-edit-dialog .recipe-variant-editor{margin-top:22px;padding-top:16px;border-top:1px solid #e6d9db}
+.recipe-edit-dialog textarea{background:#fffdfa;border-color:#e4d7db}
+.recipe-edit-dialog .notes-dialog-actions{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
