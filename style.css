@@ -414,3 +414,6 @@ dialog.bayit-full-page .bayit-create-head button[data-create-close]::after{conte
 /* TEST62 : même fond lin sur toutes les pages, y compris Créer et Modifier */
 #content:has(.bayit-real-page){background:var(--bg)!important;}
 .bayit-real-page,.bayit-real-page .bayit-create-inner,.bayit-real-page .notes-dialog-inner{background:transparent!important;}
+
+/* TEST63: même fond partout, création et édition incluses */
+html,body,body:has(.bayit-real-page),main:has(.bayit-real-page),#content:has(.bayit-real-page),#bayit-create-flow,#recipe-edit-dialog,.bayit-real-page,.bayit-real-page .bayit-create-inner,.bayit-real-page .notes-dialog-inner{background-color:#faf5f0!important;background-image:none!important;}
