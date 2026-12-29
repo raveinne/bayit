@@ -363,3 +363,19 @@ dialog.bayit-variant-delete-dialog .notes-dialog-actions button[data-delete]{bac
 
 /* TEST52 : rétablir les messages de synchronisation masqués depuis les premières versions */
 #status.status{display:block!important;max-width:1180px;margin:0 auto 12px;padding:10px 12px;border-radius:10px;background:#f4eaf0;color:#493743;font-size:14px}#status.status:empty{display:none!important}#status.status.error{color:#963d48;background:#fff0f0}#reload:disabled{opacity:.6;cursor:wait}
+
+/* TEST57 — parcours Créer */
+.bayit-create-flow{width:min(440px,calc(100vw - 28px));max-height:85dvh;border:0;border-radius:22px;padding:0;background:#fffdfa;color:#493743;box-shadow:0 20px 70px #33252c38}
+.bayit-create-flow::backdrop{background:#33252c88}
+.bayit-create-inner{padding:22px;max-height:80dvh;overflow-y:auto}
+.bayit-create-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.bayit-create-head h2{margin:0;font-size:23px}
+.bayit-create-head button{border:0;background:transparent;color:inherit;font-size:28px;cursor:pointer}
+.bayit-create-intro{margin:8px 0 18px;font-size:16px}
+.bayit-create-option{display:flex;flex-direction:column;gap:6px;width:100%;margin:12px 0;padding:17px;text-align:left;border:1px solid #e8dadc;border-radius:15px;background:#faf5f2;color:#493743;font:inherit;cursor:pointer}
+.bayit-create-option strong{font-size:16px}
+.bayit-create-option span,.bayit-create-hint{font-size:13px;color:#846c79}
+.bayit-create-back{border:0;background:transparent;color:#805b70;padding:5px 0 15px;font:inherit}
+#bayit-import-text{box-sizing:border-box;width:100%;border:1px solid #e2d4d7;border-radius:12px;padding:12px;background:white;color:#493743;font:inherit}
+.bayit-create-primary{margin-top:12px;width:100%;padding:14px;border:0;border-radius:12px;background:#805b70;color:white;font:inherit}
+#bayit-create-photo{max-width:100%}
