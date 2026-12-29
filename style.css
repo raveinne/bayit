@@ -417,3 +417,14 @@ dialog.bayit-full-page .bayit-create-head button[data-create-close]::after{conte
 
 /* TEST63: même fond partout, création et édition incluses */
 html,body,body:has(.bayit-real-page),main:has(.bayit-real-page),#content:has(.bayit-real-page),#bayit-create-flow,#recipe-edit-dialog,.bayit-real-page,.bayit-real-page .bayit-create-inner,.bayit-real-page .notes-dialog-inner{background-color:#faf5f0!important;background-image:none!important;}
+
+/* TEST64 — cartes de création : contraste prune doux, fond de page inchangé. */
+.bayit-real-page .bayit-create-option {
+  background:#eee2e5 !important;
+  border:1px solid #d9c6cd !important;
+  color:#493743 !important;
+  box-shadow:0 2px 6px rgba(73,55,67,.045);
+}
+.bayit-real-page .bayit-create-option span { color:#715965 !important; }
+.bayit-real-page .bayit-create-option:active { background:#e6d5dc !important; }
+.bayit-real-page .bayit-create-option:focus-visible { outline:2px solid #805b70;outline-offset:3px; }
