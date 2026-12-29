@@ -410,3 +410,7 @@ dialog.bayit-full-page .bayit-create-head button[data-create-close]::after{conte
 .bayit-real-page .bayit-create-inner,.bayit-real-page .notes-dialog-inner{box-sizing:border-box!important;width:100%!important;max-width:none!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:18px 14px 40px!important;background:transparent!important;}
 .bayit-real-page .bayit-create-inner h1{font-size:27px;margin:6px 0 30px;}
 .bayit-real-page .notes-dialog-inner{display:block!important;}
+
+/* TEST62 : même fond lin sur toutes les pages, y compris Créer et Modifier */
+#content:has(.bayit-real-page){background:var(--bg)!important;}
+.bayit-real-page,.bayit-real-page .bayit-create-inner,.bayit-real-page .notes-dialog-inner{background:transparent!important;}
