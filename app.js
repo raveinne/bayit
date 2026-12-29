@@ -94,7 +94,7 @@ function openNotesEditor(){
  const save=async()=>{
   const drafts=noteDrafts();
   if(ta.value!==initial){drafts[id]={base:drafts[id]?.base??notesOf(r),text:ta.value};writeLocal('notes-drafts',drafts);}
-  dialog.close();dialog.remove();render();
+  dialog.close();dialog.remove();render();updateCreationChrome();
   if(ta.value!==initial)await syncNote(id);
  };
  dialog.querySelector('#notes-save').onclick=save;
@@ -167,12 +167,61 @@ async function syncNewCategory(id){
  }catch(e){console.warn('Catégorie en attente :',e);return false;}
 }
 
+// TEST59 : un seul retour dans le header et sélection Ajouter pendant la création.
+function updateCreationChrome(){
+ const creating=!!document.querySelector('#bayit-create-flow[open]');
+ const editing=!!document.querySelector('#recipe-edit-dialog[open]');
+ const active=creating||editing;
+ const back=document.getElementById('back');
+ if(back&&active)back.hidden=false;
+ document.querySelectorAll('.bottom-nav [data-nav]').forEach(b=>{
+  if(active)b.classList.toggle('active',b.dataset.nav==='add');
+ });
+}
+function closeCreationStep(){
+ const editor=document.querySelector('#recipe-edit-dialog[open]');
+ if(editor){editor.querySelector('#recipe-cancel')?.click();updateCreationChrome();return true;}
+ const flow=document.querySelector('#bayit-create-flow[open]');
+ if(flow){
+  if(flow.dataset.stage==='type')flow.close();
+  else if(flow.dataset.stage==='method')flow.querySelector('[data-create-back]')?.click();
+  else flow.querySelector('[data-create-back]')?.click();
+  updateCreationChrome();return true;
+ }
+ return false;
+}
+function enhanceRecipeSelects(form){
+ for(const name of ['root','unit','difficulty']){
+  const select=form.elements[name];if(!select||select.dataset.enhanced)return;
+  select.dataset.enhanced='1';select.classList.add('bayit-native-hidden');
+  const trigger=document.createElement('button');trigger.type='button';trigger.className='bayit-select-trigger';
+  trigger.setAttribute('aria-haspopup','listbox');
+  const refresh=()=>{trigger.textContent=(select.selectedOptions[0]?.textContent||'Choisir')+'  ▾';};
+  select.addEventListener('change',refresh);select.after(trigger);refresh();
+  trigger.onclick=()=>{
+   document.querySelector('.bayit-select-sheet')?.remove();
+   const panel=document.createElement('div');panel.className='bayit-select-sheet';panel.setAttribute('role','dialog');
+   const heading=document.createElement('div');heading.className='bayit-select-heading';
+   const label=select.closest('label');heading.textContent=label?.childNodes[0]?.textContent?.trim()||'Choisir';
+   const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','Fermer');close.onclick=()=>panel.remove();heading.append(close);panel.append(heading);
+   const list=document.createElement('div');list.className='bayit-select-options';list.setAttribute('role','listbox');
+   for(const option of select.options){
+    const item=document.createElement('button');item.type='button';item.className='bayit-select-option';item.setAttribute('role','option');
+    item.setAttribute('aria-selected',String(option.value===select.value));
+    item.textContent=option.textContent;
+    if(option.value===select.value)item.classList.add('selected');
+    item.onclick=()=>{select.value=option.value;select.dispatchEvent(new Event('change',{bubbles:true}));panel.remove();};list.append(item);
+   }
+   panel.append(list);document.body.append(panel);
+  };
+ }
+}
 function editRecipe(){
  const id=route.startsWith('recipe:')?route.slice(7):'',r=page(id);if(!r?.recipe)return;
  const isNew=!!r.localNew;
  document.querySelector('#recipe-edit-dialog')?.remove();
  const dialog=document.createElement('dialog');dialog.id='recipe-edit-dialog';dialog.className='notes-dialog recipe-edit-dialog bayit-full-page';
- dialog.innerHTML=`<form method="dialog" class="notes-dialog-inner"><div class="bayit-page-heading"><button type="button" id="recipe-page-back" aria-label="Retour">‹</button><h2>${isNew?'Ajouter une recette':'Modifier la recette'}</h2></div><section class="recipe-photo-editor"><h3>Photo de la recette</h3><div class="recipe-photo-actions"><button type="button" id="recipe-photo-pick">Importer une photo</button><button type="button" id="recipe-photo-remove" hidden>Retirer la photo locale</button></div><input id="recipe-photo-input" type="file" accept="image/*" hidden><div class="recipe-photo-crops"><div class="recipe-photo-crop" data-photo-mode="gallery"><h4>Image de galerie</h4><div class="recipe-photo-preview photo-preview-gallery" data-photo-preview="gallery"><span>Aperçu de la galerie</span></div><label class="recipe-photo-zoom">Zoom <output data-zoom-output="gallery">0 %</output><input type="range" data-photo-zoom="gallery" min="1" max="3" step=".01" value="1"></label><button type="button" class="photo-reset" data-photo-reset="gallery">Réinitialiser</button></div><div class="recipe-photo-crop" data-photo-mode="cover"><h4>Couverture de la fiche</h4><div class="recipe-photo-preview photo-preview-cover" data-photo-preview="cover"><span>Aperçu de la fiche</span></div><label class="recipe-photo-zoom">Zoom <output data-zoom-output="cover">0 %</output><input type="range" data-photo-zoom="cover" min="1" max="3" step=".01" value="1"></label><button type="button" class="photo-reset" data-photo-reset="cover">Réinitialiser</button></div></div><button type="button" id="recipe-photo-sync" class="secondary" hidden>Synchroniser les deux photos sur Google Drive</button><p id="recipe-photo-sync-status" role="status" aria-live="polite"></p><p class="recipe-photo-hint">Chaque cadrage est indépendant : fais glisser l’image et règle le zoom pour la galerie puis pour la fiche. Les deux cadrages sont envoyés automatiquement sur Google Drive lorsque tu enregistres la recette et que Google est connecté.</p></section><label>Titre<input name="title" required maxlength="200"></label><div class="recipe-edit-grid"><label>Préparation (min)<input name="prep" inputmode="numeric" type="number" min="0" step="1"></label><label>Cuisson (min)<input name="cook" inputmode="numeric" type="number" min="0" step="1"></label></div><div class="recipe-edit-grid"><label>Page<select name="root" id="recipe-root"></select></label><label>Catégorie<select name="gallery" id="recipe-gallery"></select></label></div><div class="recipe-edit-grid"><label>Quantité de référence<input name="quantity" type="number" min="0.01" step="any" inputmode="decimal"></label><label>Unité<select name="unit"><option value="personnes">Personnes</option><option value="g">g</option><option value="kg">kg</option><option value="ml">ml</option><option value="l">L</option><option value="pieces">Pièces</option></select></label></div><label>Difficulté<select name="difficulty" aria-label="Difficulté"><option value="">—</option><option value="Facile">Facile</option><option value="Moyenne">Moyenne</option><option value="Difficile">Difficile</option></select></label><div class="recipe-tags-editor"><div id="recipe-tags-chips" class="recipe-tags-groups"></div></div><section class="recipe-variant-editor"><h3>Variantes</h3><div class="recipe-variant-tabs" id="recipe-variant-tabs"></div><button type="button" class="recipe-variant-add" id="recipe-variant-add" aria-label="Ajouter une variante" title="Ajouter une variante">+</button><div class="recipe-variant-name" id="recipe-variant-name-wrap" hidden><label>Nom de la variante<input type="text" id="recipe-variant-name" maxlength="80" placeholder="Ex. : Sans lait"></label></div></section><div class="recipe-edit-lines"><label for="recipe-ingredients">Ingrédients</label><textarea id="recipe-ingredients" class="recipe-edit-multiline" rows="8" placeholder="Un ingrédient par ligne"></textarea></div><div class="recipe-edit-lines"><label for="recipe-steps">Étapes</label><textarea id="recipe-steps" class="recipe-edit-multiline" rows="10" placeholder="Une étape par ligne"></textarea></div><p class="recipe-edit-hint">Les changements restent sur cet appareil en cas d’échec de synchronisation.</p><div class="notes-dialog-actions"><button type="button" id="recipe-cancel">Annuler</button><button type="button" id="recipe-save">Enregistrer</button></div></form>`;
+ dialog.innerHTML=`<form method="dialog" class="notes-dialog-inner"><div class="bayit-page-heading"><h2>${isNew?'Ajouter une recette':'Modifier la recette'}</h2></div><section class="recipe-photo-editor"><h3>Photo de la recette</h3><div class="recipe-photo-actions"><button type="button" id="recipe-photo-pick">Importer une photo</button><button type="button" id="recipe-photo-remove" hidden>Retirer la photo locale</button></div><input id="recipe-photo-input" type="file" accept="image/*" hidden><div class="recipe-photo-crops"><div class="recipe-photo-crop" data-photo-mode="gallery"><h4>Image de galerie</h4><div class="recipe-photo-preview photo-preview-gallery" data-photo-preview="gallery"><span>Aperçu de la galerie</span></div><label class="recipe-photo-zoom">Zoom <output data-zoom-output="gallery">0 %</output><input type="range" data-photo-zoom="gallery" min="1" max="3" step=".01" value="1"></label><button type="button" class="photo-reset" data-photo-reset="gallery">Réinitialiser</button></div><div class="recipe-photo-crop" data-photo-mode="cover"><h4>Couverture de la fiche</h4><div class="recipe-photo-preview photo-preview-cover" data-photo-preview="cover"><span>Aperçu de la fiche</span></div><label class="recipe-photo-zoom">Zoom <output data-zoom-output="cover">0 %</output><input type="range" data-photo-zoom="cover" min="1" max="3" step=".01" value="1"></label><button type="button" class="photo-reset" data-photo-reset="cover">Réinitialiser</button></div></div><button type="button" id="recipe-photo-sync" class="secondary" hidden>Synchroniser les deux photos sur Google Drive</button><p id="recipe-photo-sync-status" role="status" aria-live="polite"></p><p class="recipe-photo-hint">Chaque cadrage est indépendant : fais glisser l’image et règle le zoom pour la galerie puis pour la fiche. Les deux cadrages sont envoyés automatiquement sur Google Drive lorsque tu enregistres la recette et que Google est connecté.</p></section><label>Titre<input name="title" required maxlength="200"></label><div class="recipe-edit-grid"><label>Préparation (min)<input name="prep" inputmode="numeric" type="number" min="0" step="1"></label><label>Cuisson (min)<input name="cook" inputmode="numeric" type="number" min="0" step="1"></label></div><div class="recipe-edit-grid"><label>Page<select name="root" id="recipe-root"></select></label><label>Catégorie<select name="gallery" id="recipe-gallery"></select></label></div><div class="recipe-edit-grid"><label>Quantité de référence<input name="quantity" type="number" min="0.01" step="any" inputmode="decimal"></label><label>Unité<select name="unit"><option value="personnes">Personnes</option><option value="g">g</option><option value="kg">kg</option><option value="ml">ml</option><option value="l">L</option><option value="pieces">Pièces</option></select></label></div><label>Difficulté<select name="difficulty" aria-label="Difficulté"><option value="">—</option><option value="Facile">Facile</option><option value="Moyenne">Moyenne</option><option value="Difficile">Difficile</option></select></label><div class="recipe-tags-editor"><div id="recipe-tags-chips" class="recipe-tags-groups"></div></div><section class="recipe-variant-editor"><h3>Variantes</h3><div class="recipe-variant-tabs" id="recipe-variant-tabs"></div><button type="button" class="recipe-variant-add" id="recipe-variant-add" aria-label="Ajouter une variante" title="Ajouter une variante">+</button><div class="recipe-variant-name" id="recipe-variant-name-wrap" hidden><label>Nom de la variante<input type="text" id="recipe-variant-name" maxlength="80" placeholder="Ex. : Sans lait"></label></div></section><div class="recipe-edit-lines"><label for="recipe-ingredients">Ingrédients</label><textarea id="recipe-ingredients" class="recipe-edit-multiline" rows="8" placeholder="Un ingrédient par ligne"></textarea></div><div class="recipe-edit-lines"><label for="recipe-steps">Étapes</label><textarea id="recipe-steps" class="recipe-edit-multiline" rows="10" placeholder="Une étape par ligne"></textarea></div><p class="recipe-edit-hint">Les changements restent sur cet appareil en cas d’échec de synchronisation.</p><div class="notes-dialog-actions"><button type="button" id="recipe-cancel">Annuler</button><button type="button" id="recipe-save">Enregistrer</button></div></form>`;
  document.body.append(dialog);
  const form=dialog.querySelector('form'),saved=recipeDrafts()[id];
  const current=saved?.data||{title:r.title,prep:r.recipe.prep,cook:r.recipe.cook,difficulty:r.recipe.difficulty};
@@ -466,7 +515,7 @@ function editRecipe(){
   const blob=await dbGet('photos',`local-gallery-${id}`)||await dbGet('photos',`local-${id}`);
   if(blob instanceof Blob&&!sourceImage){sourceURL=URL.createObjectURL(blob);loadPhoto(sourceURL,false);}
  }catch(_){}})();
-  dialog.querySelector('#recipe-cancel').onclick=()=>{dialog.close();dialog.remove();if(isNew&&!recipeDrafts()[id]){rows=rows.filter(x=>x.id!==id);navigate('home');}};dialog.querySelector('#recipe-page-back').onclick=()=>dialog.querySelector('#recipe-cancel').click();
+  dialog.querySelector('#recipe-cancel').onclick=()=>{dialog.close();dialog.remove();updateCreationChrome();if(isNew&&!recipeDrafts()[id]){rows=rows.filter(x=>x.id!==id);navigate('home');}};
  dialog.querySelector('#recipe-save').onclick=async()=>{
   const title=form.elements.title.value.trim();if(!title){form.elements.title.focus();return;}
   const num=n=>form.elements[n].value===''?null:Number(form.elements[n].value);
@@ -477,7 +526,7 @@ function editRecipe(){
   try{await savePhoto();}catch(e){alert('La photo n’a pas pu être enregistrée : '+e.message);return;}
   cacheCurrent(JSON.parse(localStorage.getItem(storageKey)||'{}').sheet||'');
   if(sourceURL)URL.revokeObjectURL(sourceURL);
-  dialog.close();dialog.remove();render();
+  dialog.close();dialog.remove();render();updateCreationChrome();
   try{
    const synced=isNew?await syncNewRecipe(id):await syncRecipeEdit(id);
    if(photoChanged&&!photoRemoved){
@@ -492,7 +541,7 @@ function editRecipe(){
    }
   }catch(e){console.warn('Synchronisation différée',e);recipeEditStatus('Modifications conservées sur cet appareil · synchronisation en attente');}
  };
- dialog.addEventListener('cancel',()=>dialog.remove());dialog.show();dialog.querySelector('h2').setAttribute('tabindex','-1');dialog.querySelector('h2').focus({preventScroll:true});
+ dialog.addEventListener('cancel',()=>dialog.remove());dialog.show();enhanceRecipeSelects(form);updateCreationChrome();dialog.querySelector('h2').setAttribute('tabindex','-1');dialog.querySelector('h2').focus({preventScroll:true});
 }
 async function uploadBayitRecipeBlob(blob,writeToken,name){
  if(!(blob instanceof Blob)||!blob.size)throw Error('Cadrage local manquant');
@@ -585,20 +634,22 @@ function openCreateFlow(){
  document.body.appendChild(d);
  const body=d.querySelector('#bayit-create-body');
  function options(stage){
+  d.dataset.stage=stage;
   if(stage==='type'){
    body.innerHTML=`<p class="bayit-create-intro">Que souhaites-tu créer ?</p><button class="bayit-create-option" data-create-type="cuisine"><strong>Recette de cuisine</strong><span>Ajouter une recette à Cuisine</span></button><button class="bayit-create-option" data-create-type="menage"><strong>Produit ménager</strong><span>Ajouter une fiche à Produits ménagers</span></button>`;
    body.querySelectorAll('[data-create-type]').forEach(b=>b.onclick=()=>{d.dataset.root=b.dataset.createType;options('method');});
   }else{
    const isFood=d.dataset.root!=='menage';
-   body.innerHTML=`<button class="bayit-create-back" type="button" data-create-back>‹ Retour</button><p class="bayit-create-intro">${isFood?'Recette de cuisine':'Produit ménager'}</p><button class="bayit-create-option" data-create-method="manual"><strong>Créer manuellement</strong><span>Renseigner les ingrédients et les étapes</span></button><button class="bayit-create-option" data-create-method="text"><strong>Importer un texte</strong><span>Coller le contenu d’une recette</span></button><button class="bayit-create-option" data-create-method="photos"><strong>Importer des photos</strong><span>Choisir une image pour la fiche</span></button>`;
+   body.innerHTML=`<button class="bayit-create-back bayit-internal-back" type="button" data-create-back hidden>Retour</button><p class="bayit-create-intro">${isFood?'Recette de cuisine':'Produit ménager'}</p><button class="bayit-create-option" data-create-method="manual"><strong>Créer manuellement</strong><span>Renseigner les ingrédients et les étapes</span></button><button class="bayit-create-option" data-create-method="text"><strong>Importer un texte</strong><span>Coller le contenu d’une recette</span></button><button class="bayit-create-option" data-create-method="photos"><strong>Importer des photos</strong><span>Choisir une image pour la fiche</span></button>`;
    body.querySelector('[data-create-back]').onclick=()=>options('type');
    body.querySelectorAll('[data-create-method]').forEach(b=>b.onclick=()=>start(b.dataset.createMethod));
   }
  }
  function start(method){
+  d.dataset.stage=method;
   const root=d.dataset.root||'cuisine';
   if(method==='text'){
-   body.innerHTML=`<button class="bayit-create-back" type="button" data-create-back>‹ Retour</button><h3>Importer un texte</h3><p>Colle ta recette. Tu pourras vérifier et compléter les champs avant de l’enregistrer.</p><textarea id="bayit-import-text" rows="10" placeholder="Titre&#10;Ingrédients :&#10;…&#10;Préparation :&#10;…"></textarea><button type="button" class="bayit-create-primary" id="bayit-import-next">Continuer</button>`;
+   body.innerHTML=`<button class="bayit-create-back bayit-internal-back" type="button" data-create-back hidden>Retour</button><h3>Importer un texte</h3><p>Colle ta recette. Tu pourras vérifier et compléter les champs avant de l’enregistrer.</p><textarea id="bayit-import-text" rows="10" placeholder="Titre&#10;Ingrédients :&#10;…&#10;Préparation :&#10;…"></textarea><button type="button" class="bayit-create-primary" id="bayit-import-next">Continuer</button>`;
    body.querySelector('[data-create-back]').onclick=()=>options('method');
    body.querySelector('#bayit-import-next').onclick=()=>{
     const raw=body.querySelector('textarea').value.trim();if(!raw){body.querySelector('textarea').focus();return;}
@@ -608,7 +659,7 @@ function openCreateFlow(){
     d.close();d.remove();createRecipeInPwa(root,{title,ingredients:ing,steps});
    };
   }else if(method==='photos'){
-   body.innerHTML=`<button class="bayit-create-back" type="button" data-create-back>‹ Retour</button><h3>Importer des photos</h3><p>Choisis une photo. Elle sera ajoutée à l’éditeur pour que tu puisses ajuster les deux cadrages.</p><input id="bayit-create-photo" type="file" accept="image/*"><p class="bayit-create-hint">La lecture automatique du texte d’une photo n’est pas encore disponible dans la PWA.</p>`;
+   body.innerHTML=`<button class="bayit-create-back bayit-internal-back" type="button" data-create-back hidden>Retour</button><h3>Importer des photos</h3><p>Choisis une photo. Elle sera ajoutée à l’éditeur pour que tu puisses ajuster les deux cadrages.</p><input id="bayit-create-photo" type="file" accept="image/*"><p class="bayit-create-hint">La lecture automatique du texte d’une photo n’est pas encore disponible dans la PWA.</p>`;
    body.querySelector('[data-create-back]').onclick=()=>options('method');
    body.querySelector('#bayit-create-photo').onchange=async e=>{
     const f=e.target.files?.[0];if(!f)return;
@@ -619,8 +670,8 @@ function openCreateFlow(){
   }else{d.close();d.remove();createRecipeInPwa(root);}
  }
  d.querySelector('[data-create-close]').onclick=()=>d.close();
- d.addEventListener('close',()=>d.remove());
- options('type');d.show();
+ d.addEventListener('close',()=>{d.remove();updateCreationChrome();});
+ options('type');d.show();updateCreationChrome();
 }
 // TEST56 : ajout directement dans la PWA, sans ouverture du site Apps Script.
 function createRecipeInPwa(rootId,initial={}){
@@ -690,7 +741,7 @@ document.querySelector('.brand').addEventListener('click',()=>navigate('home'));
 // Les champs avancés restent cachés tant qu'aucune autorisation Google n'est active.
 function refreshConfigAccess(){const ok=!!token||!$('client').value.trim()||!$('sheet').value.trim();$('unlock-config').hidden=!ok;if(!ok){$('config').hidden=true;$('config').open=false;}for(const id of ['client','sheet','original-url','save'])$(id).disabled=!ok;}
 $('unlock-config').onclick=()=>{if(!token&&!(!$('client').value.trim()||!$('sheet').value.trim()))return;$('config').hidden=false;$('config').open=true;$('unlock-config').hidden=true;};
-$('back').onclick=goBack;$('search-toggle').onclick=()=>{if(route!=='search'){navigate('search');searchOpen=true;}else{searchOpen=!searchOpen;}render();if(searchOpen)$('search').focus();};$('search').oninput=e=>{search=e.target.value;render();const input=$('search');input.focus();input.setSelectionRange(input.value.length,input.value.length);};document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>navigate(b.dataset.nav));document.addEventListener('pointerdown',e=>{if(!$('drawer').hidden&&!$('drawer').contains(e.target)&&!$('menu').contains(e.target))closeDrawer();});loadConfig();render();loadOffline();
+$('back').onclick=()=>{if(!closeCreationStep())goBack();};$('search-toggle').onclick=()=>{if(route!=='search'){navigate('search');searchOpen=true;}else{searchOpen=!searchOpen;}render();if(searchOpen)$('search').focus();};$('search').oninput=e=>{search=e.target.value;render();const input=$('search');input.focus();input.setSelectionRange(input.value.length,input.value.length);};document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>navigate(b.dataset.nav));document.addEventListener('pointerdown',e=>{if(!$('drawer').hidden&&!$('drawer').contains(e.target)&&!$('menu').contains(e.target))closeDrawer();});loadConfig();render();loadOffline();
 // Tentative de reconnexion sans interaction, uniquement après une première connexion réussie.
 // Aucun jeton OAuth n'est enregistré : Google décide si une nouvelle autorisation est nécessaire.
 if(navigator.onLine&&localStorage.getItem('bayit-pwa-auto-connect')==='yes'){

@@ -391,3 +391,15 @@ dialog.bayit-full-page .bayit-create-head button[data-create-close]::after{conte
 .bayit-page-heading h2{margin:0!important;}
 #recipe-page-back{appearance:none;border:0;background:transparent;color:#805b70;font-size:32px;line-height:1;min-width:34px;min-height:44px;cursor:pointer;}
 @media(max-width:600px){dialog.bayit-full-page{top:68px!important;bottom:76px!important;}dialog.bayit-full-page .notes-dialog-inner,dialog.bayit-full-page .bayit-create-inner{padding:18px 18px 40px!important;}}
+
+/* TEST59 — un seul retour dans le header, menus conformes à Bayit */
+.bayit-internal-back,#recipe-page-back{display:none!important}
+.bayit-create-head button[data-create-close]{display:none!important}
+.bayit-select-trigger{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;padding:12px 14px;border:1px solid #e6d9d9;border-radius:12px;background:#fffdfa;color:#493743;text-align:left;font:inherit;cursor:pointer}
+.bayit-select-sheet{position:fixed;z-index:300;inset:auto 12px max(85px,env(safe-area-inset-bottom)) 12px;max-width:500px;max-height:65dvh;margin:0 auto;padding:16px;background:#fffdfa;border:1px solid #e5d7da;border-radius:20px;box-shadow:0 12px 60px #32202a44;overflow:auto;color:#493743}
+.bayit-select-heading{display:flex;align-items:center;justify-content:space-between;font-size:17px;font-weight:650;margin-bottom:12px}
+.bayit-select-heading button{border:0;background:none;color:#805b70;font-size:25px}
+.bayit-select-options{display:grid;gap:7px}
+.bayit-select-option{display:flex;justify-content:space-between;align-items:center;width:100%;padding:14px;border:1px solid #ebdfe2;border-radius:12px;background:#faf5f2;color:#493743;text-align:left;font:inherit}
+.bayit-select-option.selected{border-color:#805b70;background:#eee3e8;color:#65465b}
+.bayit-select-option.selected::after{content:'✓';font-weight:bold}
