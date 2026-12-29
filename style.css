@@ -379,3 +379,15 @@ dialog.bayit-variant-delete-dialog .notes-dialog-actions button[data-delete]{bac
 #bayit-import-text{box-sizing:border-box;width:100%;border:1px solid #e2d4d7;border-radius:12px;padding:12px;background:white;color:#493743;font:inherit}
 .bayit-create-primary{margin-top:12px;width:100%;padding:14px;border:0;border-radius:12px;background:#805b70;color:white;font:inherit}
 #bayit-create-photo{max-width:100%}
+
+/* TEST58: les parcours Créer et Modifier sont des pages, pas des fenêtres. */
+dialog.bayit-full-page{position:fixed!important;inset:0!important;top:var(--bayit-page-top,72px)!important;bottom:var(--bayit-page-bottom,76px)!important;left:0!important;right:0!important;box-sizing:border-box!important;width:100%!important;max-width:none!important;height:auto!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#faf7f3!important;overflow-y:auto!important;overflow-x:hidden!important;z-index:90!important;}
+dialog.bayit-full-page::backdrop{display:none!important;background:transparent!important;}
+dialog.bayit-full-page .notes-dialog-inner,dialog.bayit-full-page .bayit-create-inner{box-sizing:border-box!important;width:min(760px,100%)!important;max-height:none!important;margin:0 auto!important;padding:22px 20px 36px!important;overflow:visible!important;background:transparent!important;}
+dialog.bayit-full-page .bayit-create-head{margin-bottom:20px;}
+dialog.bayit-full-page .bayit-create-head button[data-create-close]{font-size:0!important;}
+dialog.bayit-full-page .bayit-create-head button[data-create-close]::after{content:'Retour';font-size:15px;}
+.bayit-page-heading{display:flex;align-items:center;gap:12px;margin-bottom:16px;}
+.bayit-page-heading h2{margin:0!important;}
+#recipe-page-back{appearance:none;border:0;background:transparent;color:#805b70;font-size:32px;line-height:1;min-width:34px;min-height:44px;cursor:pointer;}
+@media(max-width:600px){dialog.bayit-full-page{top:68px!important;bottom:76px!important;}dialog.bayit-full-page .notes-dialog-inner,dialog.bayit-full-page .bayit-create-inner{padding:18px 18px 40px!important;}}
