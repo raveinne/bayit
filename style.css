@@ -403,3 +403,10 @@ dialog.bayit-full-page .bayit-create-head button[data-create-close]::after{conte
 .bayit-select-option{display:flex;justify-content:space-between;align-items:center;width:100%;padding:14px;border:1px solid #ebdfe2;border-radius:12px;background:#faf5f2;color:#493743;text-align:left;font:inherit}
 .bayit-select-option.selected{border-color:#805b70;background:#eee3e8;color:#65465b}
 .bayit-select-option.selected::after{content:'✓';font-weight:bold}
+
+/* TEST60: echte Inhaltsseiten innerhalb #content; keine dialog-Overlays. */
+#content:has(.bayit-real-page){min-height:calc(100dvh - 180px);background:#faf7f3;}
+.bayit-real-page{display:block!important;position:static!important;inset:auto!important;box-sizing:border-box!important;width:100%!important;max-width:760px!important;max-height:none!important;height:auto!important;overflow:visible!important;margin:0 auto!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;z-index:auto!important;}
+.bayit-real-page .bayit-create-inner,.bayit-real-page .notes-dialog-inner{box-sizing:border-box!important;width:100%!important;max-width:none!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:18px 14px 40px!important;background:transparent!important;}
+.bayit-real-page .bayit-create-inner h1{font-size:27px;margin:6px 0 30px;}
+.bayit-real-page .notes-dialog-inner{display:block!important;}

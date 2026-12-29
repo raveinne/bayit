@@ -139,8 +139,10 @@ ${[['usage','Utilisation'],['precautions','Précautions'],['storage','Conservati
 
 function renderSearch(){const q=search.trim().toLocaleLowerCase('fr');const items=rows.filter(r=>r.recipe&&(!q||r.title.toLocaleLowerCase('fr').includes(q)));$('content').innerHTML='<div class="search-results">'+(q?`<p class="search-count">${items.length} recette${items.length>1?'s':''}</p>`:'')+`<div class="grid">${items.map(card).join('')||'<p class="empty">Aucune recette trouvée.</p>'}</div></div>`;}
 function renderFavorites(){const ids=favoriteIds();const items=rows.filter(r=>r.recipe&&ids.includes(r.id));$('content').innerHTML='<h1>Favoris</h1>'+(items.length?`<div class="grid">${items.map(card).join('')}</div>`:'<p class="empty">Aucune recette favorite sur cet appareil.</p>');}
-function render(){const ready=!!token||offlineReady;const showSettings=route==='settings'||!ready;$('settings').hidden=!showSettings;$('content').hidden=showSettings;$('search-toggle').hidden=showSettings;$('search-box').hidden=showSettings||!searchOpen;$('back').hidden=showSettings||route==='home';$('menu').hidden=false;$('drawer').hidden=true;$('drawer-shade').hidden=true;document.querySelectorAll('.bottom-nav [data-nav]').forEach(b=>b.classList.toggle('active',b.dataset.nav===(showSettings?'settings':route==='favorites'?'favorites':'home')));refreshConfigAccess();if(showSettings)return;if(route==='home')renderHome();else if(route==='favorites')renderFavorites();else if(route==='search')renderSearch();else if(route.startsWith('recipe:'))renderDetail(route.slice(7));else renderCategory(route);document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>navigate(b.dataset.open));document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{const strip=document.querySelector('.chips');const offset=strip?.scrollLeft||0;category=b.dataset.cat;render();const next=document.querySelector('.chips');if(next)next.scrollLeft=offset;});document.querySelectorAll('[data-filter-toggle]').forEach(b=>b.onclick=()=>{filtersOpen=!filtersOpen;render();});document.querySelectorAll('[data-tag]').forEach(b=>b.onclick=()=>{const strip=document.querySelector('.chips');const offset=strip?.scrollLeft||0;const t=b.dataset.tag;filterTags.has(t)?filterTags.delete(t):filterTags.add(t);render();const next=document.querySelector('.chips');if(next)next.scrollLeft=offset;});document.querySelectorAll('[data-fold]').forEach(b=>b.onclick=()=>{const g=document.querySelector(`[data-grid="${CSS.escape(b.dataset.fold)}"]`);if(g){g.hidden=!g.hidden;}});document.querySelectorAll('[data-variant]').forEach(b=>b.onclick=()=>{variants.set(route.slice(7),b.dataset.variant);render();});attachPhotos();attachLocalPhotos();attachFavoriteControls();attachDetailControls();attachShares();document.querySelectorAll('[data-amount]').forEach(b=>b.onclick=()=>{const id=route.slice(7),r=page(id),info=amountInfo(effective(r));if(!info)return;const key=detailStateKey(id),current=amounts.get(key)||info.raw;const step=info.label==='pers.'||info.label==='pièces'?1:info.label==='kg'||info.label==='L'?0.1:info.label==='g'?25:50;amounts.set(key,Math.max(step,Math.round((current+(b.dataset.amount==='plus'?step:-step))*100)/100));render();});document.querySelectorAll('[data-edit-original]').forEach(b=>b.onclick=editRecipe);document.querySelectorAll('[data-edit-notes]').forEach(b=>b.onclick=openNotesEditor);}
-let searchOpen=false;let suppressHistory=false;history.replaceState({bayit:true,to:'home'},'');function navigate(to){closeDrawer();if(to==='add'){openCreateFlow();return;}if(to==='settings'||to==='favorites'||to==='home'||to==='search'){route=to;}else{const p=page(to);if(!p)return;route=p.recipe?'recipe:'+p.id:p.id;category='';filterTags.clear();filtersOpen=false;}if(to!=='search'){search='';$('search').value='';searchOpen=false;}if(!suppressHistory)history.pushState({bayit:true,to:route},'');render();window.scrollTo(0,0);}function applyRecipeQuantity(recipe,data){if(!Object.prototype.hasOwnProperty.call(data,'quantity'))return;const key=data.quantityKey||'servings';if(data.quantity===null||!Number.isFinite(data.quantity)||data.quantity<=0)return;recipe[key]=data.quantity;recipe.servingUnit=data.unit||'personnes';if(key==='servings'){delete recipe.volume;delete recipe.quantity;}else if(key==='volume'){delete recipe.servings;delete recipe.quantity;}else{delete recipe.servings;delete recipe.volume;}}
+function render(){const ready=!!token||offlineReady;const showSettings=route==='settings'||(!ready&&route!=='create'&&!route.startsWith('edit:'));$('settings').hidden=!showSettings;$('content').hidden=showSettings;$('search-toggle').hidden=showSettings;$('search-box').hidden=showSettings||!searchOpen;$('back').hidden=showSettings||route==='home';$('menu').hidden=false;$('drawer').hidden=true;$('drawer-shade').hidden=true;document.querySelectorAll('.bottom-nav [data-nav]').forEach(b=>b.classList.toggle('active',b.dataset.nav===(showSettings?'settings':route==='favorites'?'favorites':'home')));refreshConfigAccess();if(showSettings)return;if(route==='create'){renderCreatePage();updateCreationChrome();return;}if(route.startsWith('edit:')){renderEditPage();updateCreationChrome();return;}if(route==='home')renderHome();else if(route==='favorites')renderFavorites();else if(route==='search')renderSearch();else if(route.startsWith('recipe:'))renderDetail(route.slice(7));else renderCategory(route);document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>navigate(b.dataset.open));document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{const strip=document.querySelector('.chips');const offset=strip?.scrollLeft||0;category=b.dataset.cat;render();const next=document.querySelector('.chips');if(next)next.scrollLeft=offset;});document.querySelectorAll('[data-filter-toggle]').forEach(b=>b.onclick=()=>{filtersOpen=!filtersOpen;render();});document.querySelectorAll('[data-tag]').forEach(b=>b.onclick=()=>{const strip=document.querySelector('.chips');const offset=strip?.scrollLeft||0;const t=b.dataset.tag;filterTags.has(t)?filterTags.delete(t):filterTags.add(t);render();const next=document.querySelector('.chips');if(next)next.scrollLeft=offset;});document.querySelectorAll('[data-fold]').forEach(b=>b.onclick=()=>{const g=document.querySelector(`[data-grid="${CSS.escape(b.dataset.fold)}"]`);if(g){g.hidden=!g.hidden;}});document.querySelectorAll('[data-variant]').forEach(b=>b.onclick=()=>{variants.set(route.slice(7),b.dataset.variant);render();});attachPhotos();attachLocalPhotos();attachFavoriteControls();attachDetailControls();attachShares();document.querySelectorAll('[data-amount]').forEach(b=>b.onclick=()=>{const id=route.slice(7),r=page(id),info=amountInfo(effective(r));if(!info)return;const key=detailStateKey(id),current=amounts.get(key)||info.raw;const step=info.label==='pers.'||info.label==='pièces'?1:info.label==='kg'||info.label==='L'?0.1:info.label==='g'?25:50;amounts.set(key,Math.max(step,Math.round((current+(b.dataset.amount==='plus'?step:-step))*100)/100));render();});document.querySelectorAll('[data-edit-original]').forEach(b=>b.onclick=()=>{editReturnRoute=route;editorDirty=false;editorScreen=null;route='edit:'+route.slice(7);history.pushState({bayit:true,to:route},'');render();window.scrollTo(0,0);});document.querySelectorAll('[data-edit-notes]').forEach(b=>b.onclick=openNotesEditor);}
+let createScreen=null, editorScreen=null, editorDirty=false, editReturnRoute='home';
+let searchOpen=false;let suppressHistory=false;history.replaceState({bayit:true,to:'home'},'');function canLeaveEdit(){if(!route.startsWith('edit:'))return true;if(editorDirty&&!window.confirm('Abandonner les modifications non enregistrées ?'))return false;editorDirty=false;editorScreen=null;return true;}
+function navigate(to){closeDrawer();if(to==='add'){if(!canLeaveEdit())return;createScreen={stage:'type',root:'cuisine'};route='create';history.pushState({bayit:true,to:route},'');render();window.scrollTo(0,0);return;}if(!canLeaveEdit())return;if(to==='settings'||to==='favorites'||to==='home'||to==='search'){route=to;}else{const p=page(to);if(!p)return;route=p.recipe?'recipe:'+p.id:p.id;category='';filterTags.clear();filtersOpen=false;}if(to!=='search'){search='';$('search').value='';searchOpen=false;}if(!suppressHistory)history.pushState({bayit:true,to:route},'');render();window.scrollTo(0,0);}function applyRecipeQuantity(recipe,data){if(!Object.prototype.hasOwnProperty.call(data,'quantity'))return;const key=data.quantityKey||'servings';if(data.quantity===null||!Number.isFinite(data.quantity)||data.quantity<=0)return;recipe[key]=data.quantity;recipe.servingUnit=data.unit||'personnes';if(key==='servings'){delete recipe.volume;delete recipe.quantity;}else if(key==='volume'){delete recipe.servings;delete recipe.quantity;}else{delete recipe.servings;delete recipe.volume;}}
 function recipeDrafts(){return readLocal('recipe-drafts',{});}
 function newCategoryDrafts(){return readLocal('new-category-drafts',{});}
 async function syncNewCategory(id){
@@ -169,26 +171,25 @@ async function syncNewCategory(id){
 
 // TEST59 : un seul retour dans le header et sélection Ajouter pendant la création.
 function updateCreationChrome(){
- const creating=!!document.querySelector('#bayit-create-flow[open]');
- const editing=!!document.querySelector('#recipe-edit-dialog[open]');
- const active=creating||editing;
- const back=document.getElementById('back');
- if(back&&active)back.hidden=false;
- document.querySelectorAll('.bottom-nav [data-nav]').forEach(b=>{
-  if(active)b.classList.toggle('active',b.dataset.nav==='add');
- });
+ const active=route==='create'||route.startsWith('edit:');
+ const back=document.getElementById('back');if(back)back.hidden=!active&&route==='home';
+ document.querySelectorAll('.bottom-nav [data-nav]').forEach(b=>b.classList.toggle('active',b.dataset.nav===(active?'add':route==='favorites'?'favorites':'home')));
 }
 function closeCreationStep(){
- const editor=document.querySelector('#recipe-edit-dialog[open]');
- if(editor){editor.querySelector('#recipe-cancel')?.click();updateCreationChrome();return true;}
- const flow=document.querySelector('#bayit-create-flow[open]');
- if(flow){
-  if(flow.dataset.stage==='type')flow.close();
-  else if(flow.dataset.stage==='method')flow.querySelector('[data-create-back]')?.click();
-  else flow.querySelector('[data-create-back]')?.click();
-  updateCreationChrome();return true;
+ if(route==='create'&&createScreen){
+  if(createScreen.stage==='type'){navigate('home');return true;}
+  if(createScreen.stage==='method'){createScreen.stage='type';render();return true;}
+  createScreen.stage='method';render();return true;
  }
+ if(route.startsWith('edit:')){leaveEditor();return true;}
  return false;
+}
+function leaveEditor(){
+ if(editorDirty&&!window.confirm('Abandonner les modifications non enregistrées ?'))return false;
+ editorDirty=false;const id=route.slice(5),r=page(id);
+ if(r?.localNew&&!recipeDrafts()[id])rows=rows.filter(x=>x.id!==id);
+ const target=r?.localNew?'create':(editReturnRoute||'recipe:'+id);
+ route=target;editorScreen=null;render();window.scrollTo(0,0);return true;
 }
 function enhanceRecipeSelects(form){
  for(const name of ['root','unit','difficulty']){
@@ -217,12 +218,12 @@ function enhanceRecipeSelects(form){
  }
 }
 function editRecipe(){
- const id=route.startsWith('recipe:')?route.slice(7):'',r=page(id);if(!r?.recipe)return;
+ const id=route.startsWith('edit:')?route.slice(5):route.startsWith('recipe:')?route.slice(7):'',r=page(id);if(!r?.recipe)return;
  const isNew=!!r.localNew;
  document.querySelector('#recipe-edit-dialog')?.remove();
- const dialog=document.createElement('dialog');dialog.id='recipe-edit-dialog';dialog.className='notes-dialog recipe-edit-dialog bayit-full-page';
+ const dialog=document.createElement('section');dialog.id='recipe-edit-dialog';dialog.className='notes-dialog recipe-edit-dialog bayit-real-page';
  dialog.innerHTML=`<form method="dialog" class="notes-dialog-inner"><div class="bayit-page-heading"><h2>${isNew?'Ajouter une recette':'Modifier la recette'}</h2></div><section class="recipe-photo-editor"><h3>Photo de la recette</h3><div class="recipe-photo-actions"><button type="button" id="recipe-photo-pick">Importer une photo</button><button type="button" id="recipe-photo-remove" hidden>Retirer la photo locale</button></div><input id="recipe-photo-input" type="file" accept="image/*" hidden><div class="recipe-photo-crops"><div class="recipe-photo-crop" data-photo-mode="gallery"><h4>Image de galerie</h4><div class="recipe-photo-preview photo-preview-gallery" data-photo-preview="gallery"><span>Aperçu de la galerie</span></div><label class="recipe-photo-zoom">Zoom <output data-zoom-output="gallery">0 %</output><input type="range" data-photo-zoom="gallery" min="1" max="3" step=".01" value="1"></label><button type="button" class="photo-reset" data-photo-reset="gallery">Réinitialiser</button></div><div class="recipe-photo-crop" data-photo-mode="cover"><h4>Couverture de la fiche</h4><div class="recipe-photo-preview photo-preview-cover" data-photo-preview="cover"><span>Aperçu de la fiche</span></div><label class="recipe-photo-zoom">Zoom <output data-zoom-output="cover">0 %</output><input type="range" data-photo-zoom="cover" min="1" max="3" step=".01" value="1"></label><button type="button" class="photo-reset" data-photo-reset="cover">Réinitialiser</button></div></div><button type="button" id="recipe-photo-sync" class="secondary" hidden>Synchroniser les deux photos sur Google Drive</button><p id="recipe-photo-sync-status" role="status" aria-live="polite"></p><p class="recipe-photo-hint">Chaque cadrage est indépendant : fais glisser l’image et règle le zoom pour la galerie puis pour la fiche. Les deux cadrages sont envoyés automatiquement sur Google Drive lorsque tu enregistres la recette et que Google est connecté.</p></section><label>Titre<input name="title" required maxlength="200"></label><div class="recipe-edit-grid"><label>Préparation (min)<input name="prep" inputmode="numeric" type="number" min="0" step="1"></label><label>Cuisson (min)<input name="cook" inputmode="numeric" type="number" min="0" step="1"></label></div><div class="recipe-edit-grid"><label>Page<select name="root" id="recipe-root"></select></label><label>Catégorie<select name="gallery" id="recipe-gallery"></select></label></div><div class="recipe-edit-grid"><label>Quantité de référence<input name="quantity" type="number" min="0.01" step="any" inputmode="decimal"></label><label>Unité<select name="unit"><option value="personnes">Personnes</option><option value="g">g</option><option value="kg">kg</option><option value="ml">ml</option><option value="l">L</option><option value="pieces">Pièces</option></select></label></div><label>Difficulté<select name="difficulty" aria-label="Difficulté"><option value="">—</option><option value="Facile">Facile</option><option value="Moyenne">Moyenne</option><option value="Difficile">Difficile</option></select></label><div class="recipe-tags-editor"><div id="recipe-tags-chips" class="recipe-tags-groups"></div></div><section class="recipe-variant-editor"><h3>Variantes</h3><div class="recipe-variant-tabs" id="recipe-variant-tabs"></div><button type="button" class="recipe-variant-add" id="recipe-variant-add" aria-label="Ajouter une variante" title="Ajouter une variante">+</button><div class="recipe-variant-name" id="recipe-variant-name-wrap" hidden><label>Nom de la variante<input type="text" id="recipe-variant-name" maxlength="80" placeholder="Ex. : Sans lait"></label></div></section><div class="recipe-edit-lines"><label for="recipe-ingredients">Ingrédients</label><textarea id="recipe-ingredients" class="recipe-edit-multiline" rows="8" placeholder="Un ingrédient par ligne"></textarea></div><div class="recipe-edit-lines"><label for="recipe-steps">Étapes</label><textarea id="recipe-steps" class="recipe-edit-multiline" rows="10" placeholder="Une étape par ligne"></textarea></div><p class="recipe-edit-hint">Les changements restent sur cet appareil en cas d’échec de synchronisation.</p><div class="notes-dialog-actions"><button type="button" id="recipe-cancel">Annuler</button><button type="button" id="recipe-save">Enregistrer</button></div></form>`;
- document.body.append(dialog);
+ $('content').replaceChildren(dialog);
  const form=dialog.querySelector('form'),saved=recipeDrafts()[id];
  const current=saved?.data||{title:r.title,prep:r.recipe.prep,cook:r.recipe.cook,difficulty:r.recipe.difficulty};
  for(const name of ['title','prep','cook'])form.elements[name].value=current[name]??'';const difficulty=String(current.difficulty??'');if(difficulty&&!Array.from(form.elements.difficulty.options).some(o=>o.value===difficulty)){const opt=document.createElement('option');opt.value=difficulty;opt.textContent=difficulty;form.elements.difficulty.append(opt);}form.elements.difficulty.value=difficulty;
@@ -515,7 +516,7 @@ function editRecipe(){
   const blob=await dbGet('photos',`local-gallery-${id}`)||await dbGet('photos',`local-${id}`);
   if(blob instanceof Blob&&!sourceImage){sourceURL=URL.createObjectURL(blob);loadPhoto(sourceURL,false);}
  }catch(_){}})();
-  dialog.querySelector('#recipe-cancel').onclick=()=>{dialog.close();dialog.remove();updateCreationChrome();if(isNew&&!recipeDrafts()[id]){rows=rows.filter(x=>x.id!==id);navigate('home');}};
+  dialog.querySelector('#recipe-cancel').onclick=()=>leaveEditor();
  dialog.querySelector('#recipe-save').onclick=async()=>{
   const title=form.elements.title.value.trim();if(!title){form.elements.title.focus();return;}
   const num=n=>form.elements[n].value===''?null:Number(form.elements[n].value);
@@ -526,7 +527,7 @@ function editRecipe(){
   try{await savePhoto();}catch(e){alert('La photo n’a pas pu être enregistrée : '+e.message);return;}
   cacheCurrent(JSON.parse(localStorage.getItem(storageKey)||'{}').sheet||'');
   if(sourceURL)URL.revokeObjectURL(sourceURL);
-  dialog.close();dialog.remove();render();updateCreationChrome();
+  editorDirty=false;editorScreen=null;route='recipe:'+id;render();window.scrollTo(0,0);
   try{
    const synced=isNew?await syncNewRecipe(id):await syncRecipeEdit(id);
    if(photoChanged&&!photoRemoved){
@@ -541,7 +542,7 @@ function editRecipe(){
    }
   }catch(e){console.warn('Synchronisation différée',e);recipeEditStatus('Modifications conservées sur cet appareil · synchronisation en attente');}
  };
- dialog.addEventListener('cancel',()=>dialog.remove());dialog.show();enhanceRecipeSelects(form);updateCreationChrome();dialog.querySelector('h2').setAttribute('tabindex','-1');dialog.querySelector('h2').focus({preventScroll:true});
+ enhanceRecipeSelects(form);updateCreationChrome();dialog.addEventListener('input',()=>{editorDirty=true;});dialog.addEventListener('change',()=>{editorDirty=true;});dialog.querySelector('h2').setAttribute('tabindex','-1');dialog.querySelector('h2').focus({preventScroll:true});
 }
 async function uploadBayitRecipeBlob(blob,writeToken,name){
  if(!(blob instanceof Blob)||!blob.size)throw Error('Cadrage local manquant');
@@ -627,51 +628,33 @@ async function syncRecipeEdit(id){
 function recipeEditStatus(message){let e=document.querySelector('[data-recipe-edit-status]');if(!e){const target=document.querySelector('.detail > h1');if(!target)return;e=document.createElement('p');e.className='recipe-edit-status';e.dataset.recipeEditStatus='';target.after(e);}e.textContent=message;}
 
 // TEST57 : parcours de création inspiré du site original, sans redirection.
-function openCreateFlow(){
- const old=document.getElementById('bayit-create-flow');if(old)old.remove();
- const d=document.createElement('dialog');d.id='bayit-create-flow';d.className='bayit-create-flow bayit-full-page';
- d.innerHTML=`<div class="bayit-create-inner"><div class="bayit-create-head"><h2>Créer</h2><button type="button" data-create-close aria-label="Fermer">×</button></div><div id="bayit-create-body"></div></div>`;
- document.body.appendChild(d);
- const body=d.querySelector('#bayit-create-body');
- function options(stage){
-  d.dataset.stage=stage;
-  if(stage==='type'){
-   body.innerHTML=`<p class="bayit-create-intro">Que souhaites-tu créer ?</p><button class="bayit-create-option" data-create-type="cuisine"><strong>Recette de cuisine</strong><span>Ajouter une recette à Cuisine</span></button><button class="bayit-create-option" data-create-type="menage"><strong>Produit ménager</strong><span>Ajouter une fiche à Produits ménagers</span></button>`;
-   body.querySelectorAll('[data-create-type]').forEach(b=>b.onclick=()=>{d.dataset.root=b.dataset.createType;options('method');});
-  }else{
-   const isFood=d.dataset.root!=='menage';
-   body.innerHTML=`<button class="bayit-create-back bayit-internal-back" type="button" data-create-back hidden>Retour</button><p class="bayit-create-intro">${isFood?'Recette de cuisine':'Produit ménager'}</p><button class="bayit-create-option" data-create-method="manual"><strong>Créer manuellement</strong><span>Renseigner les ingrédients et les étapes</span></button><button class="bayit-create-option" data-create-method="text"><strong>Importer un texte</strong><span>Coller le contenu d’une recette</span></button><button class="bayit-create-option" data-create-method="photos"><strong>Importer des photos</strong><span>Choisir une image pour la fiche</span></button>`;
-   body.querySelector('[data-create-back]').onclick=()=>options('type');
-   body.querySelectorAll('[data-create-method]').forEach(b=>b.onclick=()=>start(b.dataset.createMethod));
-  }
- }
- function start(method){
-  d.dataset.stage=method;
-  const root=d.dataset.root||'cuisine';
-  if(method==='text'){
-   body.innerHTML=`<button class="bayit-create-back bayit-internal-back" type="button" data-create-back hidden>Retour</button><h3>Importer un texte</h3><p>Colle ta recette. Tu pourras vérifier et compléter les champs avant de l’enregistrer.</p><textarea id="bayit-import-text" rows="10" placeholder="Titre&#10;Ingrédients :&#10;…&#10;Préparation :&#10;…"></textarea><button type="button" class="bayit-create-primary" id="bayit-import-next">Continuer</button>`;
-   body.querySelector('[data-create-back]').onclick=()=>options('method');
-   body.querySelector('#bayit-import-next').onclick=()=>{
-    const raw=body.querySelector('textarea').value.trim();if(!raw){body.querySelector('textarea').focus();return;}
-    const lines=raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
-    let section='',ing=[],steps=[],title=lines[0]||'Nouvelle recette';
-    for(const line of lines.slice(1)){if(/^(ingr[eé]dients?)\s*:?$/i.test(line)){section='ingredients';continue;}if(/^(pr[eé]paration|[eé]tapes?|instructions?)\s*:?$/i.test(line)){section='steps';continue;}if(section==='ingredients')ing.push(line.replace(/^[-•]\s*/,''));else if(section==='steps')steps.push(line.replace(/^\d+[.)]\s*/,''));}
-    d.close();d.remove();createRecipeInPwa(root,{title,ingredients:ing,steps});
-   };
-  }else if(method==='photos'){
-   body.innerHTML=`<button class="bayit-create-back bayit-internal-back" type="button" data-create-back hidden>Retour</button><h3>Importer des photos</h3><p>Choisis une photo. Elle sera ajoutée à l’éditeur pour que tu puisses ajuster les deux cadrages.</p><input id="bayit-create-photo" type="file" accept="image/*"><p class="bayit-create-hint">La lecture automatique du texte d’une photo n’est pas encore disponible dans la PWA.</p>`;
-   body.querySelector('[data-create-back]').onclick=()=>options('method');
-   body.querySelector('#bayit-create-photo').onchange=async e=>{
-    const f=e.target.files?.[0];if(!f)return;
-    d.close();d.remove();createRecipeInPwa(root);
-    const editor=document.querySelector('#recipe-photo-input');
-    if(editor){const dt=new DataTransfer();dt.items.add(f);editor.files=dt.files;editor.dispatchEvent(new Event('change',{bubbles:true}));}
-   };
-  }else{d.close();d.remove();createRecipeInPwa(root);}
- }
- d.querySelector('[data-create-close]').onclick=()=>d.close();
- d.addEventListener('close',()=>{d.remove();updateCreationChrome();});
- options('type');d.show();updateCreationChrome();
+function openCreateFlow(){createScreen={stage:'type',root:'cuisine'};route='create';render();}
+function renderCreatePage(){
+ if(!createScreen)createScreen={stage:'type',root:'cuisine'};
+ const state=createScreen;
+ const isFood=state.root!=='menage';
+ let content='';
+ if(state.stage==='type')content=`<p class="bayit-create-intro">Que souhaites-tu créer ?</p><button class="bayit-create-option" data-create-type="cuisine"><strong>Recette de cuisine</strong><span>Ajouter une recette à Cuisine</span></button><button class="bayit-create-option" data-create-type="menage"><strong>Produit ménager</strong><span>Ajouter une fiche à Produits ménagers</span></button>`;
+ else if(state.stage==='method')content=`<p class="bayit-create-intro">${isFood?'Recette de cuisine':'Produit ménager'}</p><button class="bayit-create-option" data-create-method="manual"><strong>Créer manuellement</strong><span>Renseigner les ingrédients et les étapes</span></button><button class="bayit-create-option" data-create-method="text"><strong>Importer un texte</strong><span>Coller le contenu d’une recette</span></button><button class="bayit-create-option" data-create-method="photos"><strong>Importer des photos</strong><span>Choisir une image pour la fiche</span></button>`;
+ else if(state.stage==='text')content=`<h3>Importer un texte</h3><p>Colle ta recette, puis vérifie les champs avant l'enregistrement.</p><textarea id="bayit-import-text" rows="10" placeholder="Titre, ingrédients, étapes…"></textarea><button type="button" class="bayit-create-primary" id="bayit-import-next">Continuer</button>`;
+ else content=`<h3>Importer des photos</h3><p>Choisis une photo pour la recette. La reconnaissance du texte n'est pas encore disponible.</p><input id="bayit-create-photo" type="file" accept="image/*">`;
+ $('content').innerHTML=`<section id="bayit-create-flow" class="bayit-create-flow bayit-real-page"><div class="bayit-create-inner"><h1>Créer</h1><div id="bayit-create-body">${content}</div></div></section>`;
+ $('content').querySelectorAll('[data-create-type]').forEach(b=>b.onclick=()=>{state.root=b.dataset.createType;state.stage='method';render();});
+ $('content').querySelectorAll('[data-create-method]').forEach(b=>b.onclick=()=>{const m=b.dataset.createMethod;if(m==='manual')createRecipeInPwa(state.root);else{state.stage=m;render();}});
+ const next=$('bayit-import-next');if(next)next.onclick=()=>{
+  const raw=$('bayit-import-text').value.trim();if(!raw){$('bayit-import-text').focus();return;}
+  const lines=raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);let section='',ing=[],steps=[];
+  for(const line of lines.slice(1)){if(/^(ingr[eé]dients?)\s*:?$/i.test(line)){section='ingredients';continue;}if(/^(pr[eé]paration|[eé]tapes?|instructions?)\s*:?$/i.test(line)){section='steps';continue;}if(section==='ingredients')ing.push(line.replace(/^[-•]\s*/,''));else if(section==='steps')steps.push(line.replace(/^\d+[.)]\s*/,''));}
+  createRecipeInPwa(state.root,{title:lines[0],ingredients:ing,steps});
+ };
+ const photo=$('bayit-create-photo');if(photo)photo.onchange=e=>{
+  const f=e.target.files?.[0];if(!f)return;createRecipeInPwa(state.root);
+  const editor=$('recipe-photo-input');if(editor){const dt=new DataTransfer();dt.items.add(f);editor.files=dt.files;editor.dispatchEvent(new Event('change',{bubbles:true}));}
+ };
+}
+function renderEditPage(){
+ const id=route.slice(5);if(editorScreen===id&&$('recipe-edit-dialog'))return;
+ editorScreen=id;editRecipe();
 }
 // TEST56 : ajout directement dans la PWA, sans ouverture du site Apps Script.
 function createRecipeInPwa(rootId,initial={}){
@@ -680,9 +663,8 @@ function createRecipeInPwa(rootId,initial={}){
  if(!root){status('Charge d’abord les pages depuis Google Sheets.','error');navigate('settings');return;}
  const id='pwa-'+(crypto.randomUUID?.()||Date.now().toString(36));
  rows.push({id,parent:root.id,title:initial.title||'Nouvelle recette',image:'',order:rows.length,gallery:'',recipe:{servings:2,servingUnit:'personnes',ingredients:initial.ingredients||[],steps:initial.steps||[],tags:[],variants:[],type:root.id==='menage'?'menage':'cuisine'},localNew:true});
- route='recipe:'+id;
- history.pushState({bayit:true,to:route},'');
- render();editRecipe();
+ editReturnRoute='create';editorDirty=false;editorScreen=null;route='edit:'+id;
+ history.pushState({bayit:true,to:route},'');render();
 }
 async function syncNewRecipe(id){
  const r=page(id),draft=recipeDrafts()[id];if(!r||!draft)return false;
@@ -708,8 +690,12 @@ async function syncNewRecipe(id){
  }catch(e){recipeEditStatus('Recette conservée localement · '+e.message);return false;}
 }
 function openOriginal(){const url=($('original-url')?.value||'').trim();try{const u=new URL(url);if(u.protocol==='https:'&&u.hostname==='script.google.com'&&/^\/macros\/s\/[^/]+\/exec\/?$/.test(u.pathname)){window.open(u.href,'_blank','noopener,noreferrer');return;}}catch(_){}route='settings';render();if(token||!$('client').value.trim()||!$('sheet').value.trim()){$('config').hidden=false;$('config').open=true;}status('Ajoute le lien de Bayit original dans les paramètres.');if(!$('config').hidden)$('original-url').focus();alert('Pour ajouter une recette, indique d’abord le lien de Bayit original dans Paramètres, puis enregistre la configuration.');}
-function goBack(){if(history.state?.bayit&&history.length>1){history.back();return;}if(route.startsWith('recipe:'))navigate(page(route.slice(7))?.parent||'home');else navigate('home');}
-window.addEventListener('popstate',event=>{document.querySelector('#bayit-create-flow')?.close();document.querySelector('#recipe-edit-dialog')?.close();const target=event.state?.bayit?event.state.to:'home';suppressHistory=true;if(target?.startsWith('recipe:')){route=target;render();window.scrollTo(0,0);}else navigate(target||'home');suppressHistory=false;});
+function goBack(){if(route==='create'||route.startsWith('edit:')){closeCreationStep();return;}if(history.state?.bayit&&history.length>1){history.back();return;}if(route.startsWith('recipe:'))navigate(page(route.slice(7))?.parent||'home');else navigate('home');}
+window.addEventListener('popstate',event=>{
+ const target=event.state?.bayit?event.state.to:'home';
+ if(route.startsWith('edit:')&&editorDirty&&!window.confirm('Abandonner les modifications non enregistrées ?')){history.pushState({bayit:true,to:route},'');return;}
+ editorDirty=false;editorScreen=null;suppressHistory=true;route=target||'home';render();window.scrollTo(0,0);suppressHistory=false;
+});
 $('save').onclick=()=>{if(saveConfig()){disconnect('Configuration enregistrée. Connecte ton compte Google.');$('config').open=false;}};$('connect').onclick=connect;$('reload').onclick=()=>{if(busy){status('Une synchronisation est déjà en cours.');return;}const c=saveConfig();if(!c)return;if(!token||Date.now()+30000>=expires){status('Session Google expirée : reconnexion nécessaire pour actualiser.');connect();return;}status('Actualisation des recettes en cours…');fetchRecipes(c.sheet,generation,false);};$('disconnect').onclick=async()=>{try{localStorage.removeItem('bayit-pwa-auto-connect');}catch(_){}disconnect('Compte déconnecté.');await dbClear().catch(()=>{});rows=[];galleries=[];offlineReady=false;clearPhotos();route='settings';status('Compte déconnecté et données locales effacées.');render();};for(const id of ['client','sheet'])$(id).addEventListener('input',()=>{if(token)disconnect('Configuration modifiée. Reconnecte ton compte Google.');});function closeDrawer(){$('drawer').hidden=true;$('drawer-shade').hidden=true;document.body.classList.remove('drawer-open');}
 function toggleDrawer(){const opening=$('drawer').hidden;$('drawer').hidden=!opening;$('drawer-shade').hidden=!opening;document.body.classList.toggle('drawer-open',opening);if(opening)refreshDrawerPages();}
 function refreshDrawerPages(){
